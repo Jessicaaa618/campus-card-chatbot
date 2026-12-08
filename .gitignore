@@ -1,0 +1,15 @@
+# dev-only scratch
+shots/
+tools/
+unused/
+assets/gen/
+cube-test.html
+cube2.html
+scene-lab.html
+
+# working art files (the shipped webp/jpg/webgl files are committed)
+assets/*.png
+
+# unused sprite alternatives (kept locally)
+assets/cardji_boat*.webp
+assets/campus.jpg
