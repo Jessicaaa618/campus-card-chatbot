@@ -11,13 +11,13 @@
   var C = {
     board: 0xE4D9C2,
     ground: 0xD6C9AE,
-    lawn: 0x9CB183,
+    lawn: 0x93A97B,
     path: 0xC9B89A,
-    wall: 0xEDE2CA,
-    wall2: 0xDFD0B2,
-    roof: 0xB5714F,
-    slate: 0x5F6B66,
-    stone: 0xC0B49A,
+    wall: 0xE6D8BC,
+    wall2: 0xD5C29F,
+    roof: 0xAC6342,
+    slate: 0x55625E,
+    stone: 0xB4A588,
     glass: 0x43413A,
     wood: 0x96714C,
     water: 0x7E9B99,
@@ -61,88 +61,288 @@
     bank: phys(0xB2A68B, 0.9)
   };
 
-  /* Neutral detail maps; material colours still carry the palette. */
-  (function () {
-    function make(w, h, draw, rx, ry) {
-      var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-      var c = cv.getContext('2d'); draw(c, w, h);
+  /* ---------------------------------------------------------------- surfaces
+     Procedural PBR maps, drawn once at 512². UVs are re-derived from world
+     position after the merge (see worldUV), so one tile size means one
+     physical scale on every wall, roof and plinth — a 4 m wall and a 10 m wall
+     no longer show the same number of bricks. Colour maps stay near-white:
+     the material colour carries the palette, the map carries joints, grain and
+     per-stone variation. */
+  var TEX = {};
+  var SURF = {
+    board:  { t: 'wood',    tile: 4.2, bump: 0.012 },
+    ground: { t: 'plaster', tile: 7.0, bump: 0.014 },
+    lawn:   { t: 'grass',   tile: 3.6, bump: 0 },
+    path:   { t: 'paving',  tile: 3.0, bump: 0.020 },
+    wall:   { t: 'plaster', tile: 3.0, bump: 0.012 },
+    wall2:  { t: 'plaster', tile: 2.2, bump: 0.012 },
+    roof:   { t: 'tile',    tile: 1.9, bump: 0.045 },
+    slate:  { t: 'slate',   tile: 2.1, bump: 0.040 },
+    stone:  { t: 'ashlar',  tile: 2.4, bump: 0.028 },
+    wood:   { t: 'wood',    tile: 1.1, bump: 0.018 },
+    bank:   { t: 'ashlar',  tile: 2.0, bump: 0.024 }
+  };
+
+  function buildSurfaces() {
+    var aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+    function tex(size, draw, linear) {
+      var cv = document.createElement('canvas');
+      cv.width = cv.height = size;
+      draw(cv.getContext('2d'), size);
       var t = new THREE.CanvasTexture(cv);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(rx || 2, ry || 2);
-      t.colorSpace = THREE.SRGBColorSpace;
+      t.colorSpace = linear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+      t.anisotropy = aniso;
       return t;
     }
-    function dots(c, w, h, n, light, dark) {
+    function speck(c, s, n, light, dark) {
       for (var i = 0; i < n; i++) {
         c.fillStyle = Math.random() > 0.5 ? light : dark;
-        var s = 0.7 + Math.random() * 2.1;
-        c.fillRect(Math.random() * w, Math.random() * h, s, s);
+        var d = 0.6 + Math.random() * 1.7;
+        c.fillRect(Math.random() * s, Math.random() * s, d, d);
       }
     }
 
-    var plaster = make(256, 256, function (c, w, h) {
-      c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, w, h);
-      dots(c, w, h, 5200, 'rgba(255,252,244,.40)', 'rgba(126,110,88,.17)');
-      for (var y = 0; y < h; y += 8) {
-        c.strokeStyle = 'rgba(255,255,255,' + (0.02 + Math.random() * 0.03).toFixed(3) + ')';
-        c.lineWidth = 0.7; c.beginPath(); c.moveTo(0, y); c.lineTo(w, y + Math.random() * 1.6); c.stroke();
+    /* — lime plaster: broad trowel mottling under a fine tooth — */
+    var plaster = tex(512, function (c, s) {
+      c.fillStyle = '#FBF8F2'; c.fillRect(0, 0, s, s);
+      for (var i = 0; i < 44; i++) {
+        var x = Math.random() * s, y = Math.random() * s, r = 26 + Math.random() * 118;
+        var g = c.createRadialGradient(x, y, 0, x, y, r);
+        var dark = Math.random() > 0.54;
+        g.addColorStop(0, dark ? 'rgba(174,156,128,.10)' : 'rgba(255,255,255,.20)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
       }
-    }, 3, 3);
+      speck(c, s, 6400, 'rgba(255,253,246,.36)', 'rgba(122,106,84,.14)');
+    });
+    var plasterBump = tex(256, function (c, s) {
+      c.fillStyle = '#7E7E7E'; c.fillRect(0, 0, s, s);
+      speck(c, s, 5200, 'rgba(255,255,255,.55)', 'rgba(0,0,0,.34)');
+    }, true);
 
-    var roofTex = make(256, 256, function (c, w, h) {
-      c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, w, h);
-      dots(c, w, h, 1700, 'rgba(255,255,255,.26)', 'rgba(92,70,55,.18)');
-      for (var y = 0; y < h; y += 10) {
-        c.fillStyle = 'rgba(80,55,40,.22)'; c.fillRect(0, y, w, 1.2);
-        c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(0, y + 1.2, w, 1);
+    /* — coursed ashlar: four courses, staggered joints, per-block tone — */
+    function ashlarDraw(c, s, forBump) {
+      var rows = 4, cols = 4, ch = s / rows, cw = s / cols;
+      c.fillStyle = forBump ? '#B4B4B4' : '#F4EFE6';
+      c.fillRect(0, 0, s, s);
+      for (var r = 0; r < rows; r++) {
+        var off = (r % 2) * cw * 0.5;
+        for (var i = -1; i <= cols; i++) {
+          var x = i * cw + off, y = r * ch;
+          var tone = forBump ? 176 : 238 + Math.random() * 16;
+          c.fillStyle = forBump
+            ? 'rgb(' + tone + ',' + tone + ',' + tone + ')'
+            : 'rgb(' + Math.round(tone) + ',' + Math.round(tone - 4) + ',' + Math.round(tone - 13) + ')';
+          c.fillRect(x + 2, y + 2, cw - 4, ch - 4);
+          if (!forBump) {
+            c.fillStyle = 'rgba(255,255,255,.50)';
+            c.fillRect(x + 3, y + 3, cw - 6, 2);
+            c.fillStyle = 'rgba(96,82,64,.14)';
+            c.fillRect(x + 3, y + ch - 7, cw - 6, 4);
+            speck(c, s, 26, 'rgba(255,255,255,.32)', 'rgba(120,102,78,.12)');
+          }
+        }
       }
-      for (var x = 0; x < w; x += 24) { c.fillStyle = 'rgba(80,55,40,.12)'; c.fillRect(x, 0, 1, h); }
-    }, 2, 2);
-
-    var slateTex = make(256, 256, function (c, w, h) {
-      c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, w, h);
-      dots(c, w, h, 1500, 'rgba(255,255,255,.22)', 'rgba(48,62,58,.18)');
-      for (var y = 0; y < h; y += 11) {
-        c.fillStyle = 'rgba(40,56,52,.20)'; c.fillRect(0, y, w, 1.4);
-        c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(0, y + 1.4, w, 1);
+      c.strokeStyle = forBump ? '#5A5A5A' : 'rgba(122,106,84,.44)';
+      c.lineWidth = 2.6;
+      for (var rr = 0; rr <= rows; rr++) {
+        c.beginPath(); c.moveTo(0, rr * ch); c.lineTo(s, rr * ch); c.stroke();
+        var o2 = (rr % 2) * cw * 0.5;
+        for (var cc = -1; cc < cols; cc++) {
+          var bx = cc * cw + o2;
+          c.beginPath(); c.moveTo(bx, rr * ch); c.lineTo(bx, (rr + 1) * ch); c.stroke();
+        }
       }
-    }, 2, 2);
+    }
+    var ashlar = tex(512, function (c, s) { ashlarDraw(c, s, false); });
+    var ashlarBump = tex(256, function (c, s) { ashlarDraw(c, s, true); }, true);
 
-    var woodTex = make(256, 256, function (c, w, h) {
-      c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, w, h);
-      for (var i = 0; i < 90; i++) {
-        var y = Math.random() * h;
-        c.strokeStyle = 'rgba(90,64,42,' + (0.08 + Math.random() * 0.16).toFixed(3) + ')';
-        c.lineWidth = 0.5 + Math.random() * 2;
+    /* — barrel roof tiles: courses run across the slope, joints stagger — */
+    function tileDraw(c, s, forBumpVal) {
+      var rows = 5, cols = 6, ch = s / rows, cw = s / cols;
+      c.fillStyle = forBumpVal ? '#9E9E9E' : '#F6EFE4';
+      c.fillRect(0, 0, s, s);
+      for (var r = 0; r < rows; r++) {
+        var off = (r % 2) * cw * 0.5, y = r * ch;
+        for (var i = -1; i <= cols; i++) {
+          var x = i * cw + off;
+          if (forBumpVal) {
+            var g2 = c.createLinearGradient(x, 0, x + cw, 0);
+            g2.addColorStop(0, '#8A8A8A'); g2.addColorStop(0.5, '#D0D0D0'); g2.addColorStop(1, '#8A8A8A');
+            c.fillStyle = g2;
+          } else {
+            c.fillStyle = 'rgba(255,255,255,' + (0.05 + Math.random() * 0.16).toFixed(3) + ')';
+          }
+          c.fillRect(x + 1, y + 1, cw - 2, ch - 2);
+          if (!forBumpVal) {
+            c.fillStyle = 'rgba(255,252,244,.5)';
+            c.fillRect(x + 2, y + 2, cw - 4, 2.2);
+          }
+        }
+        // shadow under each course + joint shading
+        c.fillStyle = forBumpVal ? 'rgba(0,0,0,.45)' : 'rgba(88,62,44,.26)';
+        c.fillRect(0, y + ch - 3.4, s, 3.4);
+        c.fillStyle = forBumpVal ? 'rgba(0,0,0,.28)' : 'rgba(88,62,44,.16)';
+        for (var j = 0; j <= cols; j++) {
+          var jx = j * cw + off;
+          c.fillRect(jx - 0.9, y, 1.8, ch);
+        }
+      }
+    }
+    var tileMap = tex(512, function (c, s) { tileDraw(c, s, false); });
+    var tileBump = tex(256, function (c, s) { tileDraw(c, s, true); }, true);
+
+    /* — slate: overlapping rectangular shingles, offset per course — */
+    function slateDraw(c, s, forBumpVal) {
+      var rows = 5, cols = 4, ch = s / rows, cw = s / cols;
+      c.fillStyle = forBumpVal ? '#9A9A9A' : '#F2EFE9';
+      c.fillRect(0, 0, s, s);
+      for (var r = 0; r < rows; r++) {
+        var off = (r % 2) * cw * 0.5, y = r * ch;
+        for (var i = -1; i <= cols; i++) {
+          var x = i * cw + off;
+          var tone = forBumpVal ? 168 + Math.random() * 26 : 236 + Math.random() * 18;
+          c.fillStyle = 'rgb(' + Math.round(tone) + ',' + Math.round(tone) + ',' + Math.round(tone - 6) + ')';
+          c.fillRect(x + 1.5, y + 1.5, cw - 3, ch - 2.5);
+          if (!forBumpVal) {
+            c.fillStyle = 'rgba(255,255,255,.36)';
+            c.fillRect(x + 2.5, y + 2.5, cw - 5, 1.6);
+            c.fillStyle = 'rgba(56,62,58,.20)';
+            c.fillRect(x + 2.5, y + ch - 5, cw - 5, 3.2);
+          }
+        }
+      }
+    }
+    var slateMap = tex(512, function (c, s) { slateDraw(c, s, false); });
+    var slateBump = tex(256, function (c, s) { slateDraw(c, s, true); }, true);
+
+    /* — paving: large slabs with worn joints — */
+    var paving = tex(512, function (c, s) {
+      var n = 3, cw = s / n;
+      c.fillStyle = '#E9E2D3'; c.fillRect(0, 0, s, s);
+      for (var r = 0; r < n; r++) {
+        for (var i = 0; i < n; i++) {
+          var tone = 236 + Math.random() * 14;
+          c.fillStyle = 'rgb(' + Math.round(tone) + ',' + Math.round(tone - 3) + ',' + Math.round(tone - 11) + ')';
+          c.fillRect(i * cw + 2, r * cw + 2, cw - 4, cw - 4);
+        }
+      }
+      c.strokeStyle = 'rgba(126,110,86,.34)'; c.lineWidth = 2.4;
+      for (var k = 0; k <= n; k++) {
+        c.beginPath(); c.moveTo(k * cw, 0); c.lineTo(k * cw, s); c.stroke();
+        c.beginPath(); c.moveTo(0, k * cw); c.lineTo(s, k * cw); c.stroke();
+      }
+      speck(c, s, 4200, 'rgba(255,255,255,.28)', 'rgba(110,94,72,.13)');
+    });
+    var pavingBump = tex(256, function (c, s) {
+      var n = 3, cw = s / n;
+      c.fillStyle = '#B0B0B0'; c.fillRect(0, 0, s, s);
+      c.strokeStyle = '#4E4E4E'; c.lineWidth = 3;
+      for (var k = 0; k <= n; k++) {
+        c.beginPath(); c.moveTo(k * cw, 0); c.lineTo(k * cw, s); c.stroke();
+        c.beginPath(); c.moveTo(0, k * cw); c.lineTo(s, k * cw); c.stroke();
+      }
+      speck(c, s, 2600, 'rgba(255,255,255,.4)', 'rgba(0,0,0,.3)');
+    }, true);
+
+    /* — grass: clumped blades over patchy ground — */
+    var grass = tex(512, function (c, s) {
+      c.fillStyle = '#F4F6EC'; c.fillRect(0, 0, s, s);
+      for (var p = 0; p < 26; p++) {
+        var x = Math.random() * s, y = Math.random() * s, r = 22 + Math.random() * 90;
+        var g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, 'rgba(150,168,116,.16)');
+        g.addColorStop(1, 'rgba(150,168,116,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+      }
+      for (var i = 0; i < 2600; i++) {
+        var bx = Math.random() * s, by = Math.random() * s, h = 2 + Math.random() * 6;
+        c.strokeStyle = Math.random() > 0.5 ? 'rgba(122,142,86,.30)' : 'rgba(186,198,150,.34)';
+        c.lineWidth = 0.8;
+        c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + (Math.random() - 0.5) * 2, by - h); c.stroke();
+      }
+    });
+
+    /* — timber: long grain, occasional knot — */
+    var wood = tex(512, function (c, s) {
+      c.fillStyle = '#FBF4E9'; c.fillRect(0, 0, s, s);
+      for (var i = 0; i < 120; i++) {
+        var y = Math.random() * s;
+        c.strokeStyle = 'rgba(92,66,44,' + (0.05 + Math.random() * 0.15).toFixed(3) + ')';
+        c.lineWidth = 0.5 + Math.random() * 2.2;
         c.beginPath(); c.moveTo(0, y);
-        c.bezierCurveTo(w * 0.3, y + (Math.random() - 0.5) * 6, w * 0.7, y + (Math.random() - 0.5) * 6, w, y);
+        c.bezierCurveTo(s * 0.3, y + (Math.random() - 0.5) * 5, s * 0.7, y + (Math.random() - 0.5) * 5, s, y);
         c.stroke();
       }
-    }, 2, 2);
+      for (var k = 0; k < 4; k++) {
+        var kx = Math.random() * s, ky = Math.random() * s;
+        for (var r2 = 3; r2 < 11; r2 += 3) {
+          c.strokeStyle = 'rgba(84,58,38,.16)'; c.lineWidth = 1.4;
+          c.beginPath(); c.ellipse(kx, ky, r2 * 1.9, r2, 0, 0, Math.PI * 2); c.stroke();
+        }
+      }
+    });
+    var woodBump = tex(256, function (c, s) {
+      c.fillStyle = '#8A8A8A'; c.fillRect(0, 0, s, s);
+      for (var i = 0; i < 90; i++) {
+        var y = Math.random() * s;
+        c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 1 + Math.random() * 2;
+        c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(s * 0.3, y + 3, s * 0.7, y - 3, s, y); c.stroke();
+      }
+    }, true);
 
-    var noise = make(256, 256, function (c, w, h) {
-      var img = c.createImageData(w, h);
+    TEX.noise = tex(256, function (c, s) {
+      var img = c.createImageData(s, s);
       for (var i = 0; i < img.data.length; i += 4) {
-        var v = 208 + Math.random() * 42;
+        var v = 206 + Math.random() * 46;
         img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
         img.data[i + 3] = 255;
       }
       c.putImageData(img, 0, 0);
-    }, 2, 2);
-    noise.colorSpace = THREE.NoColorSpace;
+    }, true);
 
-    ['wall', 'wall2', 'stone', 'board', 'ground', 'path', 'lawn', 'bank'].forEach(function (k) {
-      if (!M[k]) return;
-      M[k].map = plaster;
-      M[k].roughnessMap = noise;
-      M[k].bumpMap = noise;
-      M[k].bumpScale = k === 'stone' || k === 'bank' ? 0.032 : 0.024;
+    var lib = {
+      plaster: { map: plaster, bump: plasterBump },
+      ashlar: { map: ashlar, bump: ashlarBump },
+      tile: { map: tileMap, bump: tileBump },
+      slate: { map: slateMap, bump: slateBump },
+      paving: { map: paving, bump: pavingBump },
+      grass: { map: grass, bump: null },
+      wood: { map: wood, bump: woodBump }
+    };
+
+    Object.keys(SURF).forEach(function (k) {
+      var mat = M[k], s = SURF[k], set = lib[s.t];
+      if (!mat || !set) return;
+      mat.map = set.map;
+      if (set.bump) { mat.bumpMap = set.bump; mat.bumpScale = s.bump; }
+      mat.roughnessMap = TEX.noise;
+      mat.needsUpdate = true;
     });
-    M.roof.map = roofTex; M.roof.roughnessMap = noise; M.roof.bumpMap = roofTex; M.roof.bumpScale = 0.05;
-    M.slate.map = slateTex; M.slate.roughnessMap = noise; M.slate.bumpMap = slateTex; M.slate.bumpScale = 0.045;
-    M.wood.map = woodTex; M.wood.roughnessMap = noise; M.wood.bumpMap = woodTex; M.wood.bumpScale = 0.03;
-    Object.keys(M).forEach(function (k) { M[k].needsUpdate = true; });
-  })();
+  }
+
+  /* World-space UVs: pick the projection plane from the vertex normal, then
+     divide by the surface's physical tile size. Keeps texel density identical
+     across adjoining modules and stops small boxes from showing a whole field
+     of bricks. */
+  function worldUV(geo, tile) {
+    var p = geo.attributes.position, n = geo.attributes.normal;
+    var uv = geo.attributes.uv;
+    if (!p || !n || !uv) return;
+    var arr = uv.array;
+    for (var i = 0; i < p.count; i++) {
+      var ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+      var u, v;
+      if (ay >= ax && ay >= az) { u = p.getX(i); v = p.getZ(i); }
+      else if (ax >= az) { u = p.getZ(i); v = p.getY(i); }
+      else { u = p.getX(i); v = p.getY(i); }
+      arr[i * 2] = u / tile;
+      arr[i * 2 + 1] = v / tile;
+    }
+    uv.needsUpdate = true;
+  }
 
   /* ---------------------------------------------------------------- helpers */
   /* Spread the built campus outward so CardJi has breathing room on the water.
@@ -208,17 +408,53 @@
       [[hw, 0, hd], [hw, 0, -hd], [hw, h, 0]]
     ]);
     /* triGeo has no useful UVs; map slope coordinates so the tile grain shows. */
+    var TILE = 1.9;
     var ruv = [], rp = g.attributes.position;
     for (var vi = 0; vi < rp.count; vi++) {
-      ruv.push((rp.getX(vi) + hw) / w, (rp.getZ(vi) + hd) / d);
+      /* u across the roof, v measured along the slope from the eave — so tile
+         courses keep their pitch on a shallow and a steep roof alike */
+      var rx2 = rp.getX(vi), ry2 = rp.getY(vi), rz2 = rp.getZ(vi);
+      var drop = Math.sqrt(Math.pow(hd - Math.abs(rz2), 2) + ry2 * ry2);
+      ruv.push((rx2 + hw) / TILE, drop / TILE);
     }
     g.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2));
     push(key, place(g, x, y, z, ry));
-    /* ridge cap and eave trim: the small highlight that reads as a built edge */
-    push('wall2', place(new THREE.BoxGeometry(w + 0.14, 0.075, 0.15), x, y + h + 0.02, z, ry));
+
+    /* Everything below is modelled in the roof's own frame, then dropped in
+       through place() so a rotated roof still carries its own edges. */
+    function local(k, geo, lx, ly, lz) {
+      geo.translate(lx, ly, lz);
+      push(k, place(geo, x, y, z, ry));
+    }
+
+    /* rolled ridge: reads as terracotta rather than a sharp cardboard fold */
+    if (h > 0.5) {
+      var cap = new THREE.CylinderGeometry(0.085, 0.085, w + 0.16, 10);
+      cap.rotateZ(Math.PI / 2);
+      local(key, cap, 0, h + 0.015, 0);
+      /* ridge ends */
+      [-1, 1].forEach(function (s) {
+        var e = new THREE.SphereGeometry(0.085, 8, 6);
+        local(key, e, s * (hw + 0.08), h + 0.015, 0);
+      });
+    }
+
+    /* fascia board and drip edge at both eaves */
     [-1, 1].forEach(function (side) {
-      var off = new THREE.Vector3(0, y + 0.035, side * hd).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
-      push('wall2', place(new THREE.BoxGeometry(w + 0.12, 0.075, 0.13), x + off.x, off.y, z + off.z, ry));
+      local('wall2', new THREE.BoxGeometry(w + 0.10, 0.17, 0.075), 0, -0.03, side * (hd + 0.02));
+      local('wall2', new THREE.BoxGeometry(w + 0.12, 0.05, 0.11), 0, -0.13, side * (hd + 0.03));
+    });
+
+    /* verge boards up the gable ends — the silhouette detail that separates a
+       modelled roof from an extruded prism */
+    var slope = Math.sqrt(h * h + hd * hd);
+    var ang = Math.atan2(h, hd);
+    [-1, 1].forEach(function (sx) {
+      [-1, 1].forEach(function (sz) {
+        var vb = new THREE.BoxGeometry(0.075, 0.10, slope);
+        vb.rotateX(sz * ang);
+        local('wall2', vb, sx * (hw + 0.02), h / 2, sz * hd / 2);
+      });
     });
   }
 
@@ -233,10 +469,11 @@
   renderer.setClearColor(OPAQUE ? 0xF1EBDD : 0x000000, OPAQUE ? 1 : 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.96;
+  renderer.toneMappingExposure = 0.88;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   stage.appendChild(renderer.domElement);
+  buildSurfaces();
 
   var scene = new THREE.Scene();
   var camera = new THREE.PerspectiveCamera(32, 1, 1, 220);
@@ -279,10 +516,10 @@
   })();
 
   /* ---------------------------------------------------------------- lights */
-  scene.add(new THREE.HemisphereLight(0xFFF9EF, 0xB3A487, 0.44));
-  scene.add(new THREE.AmbientLight(0xFFF4E4, 0.1));
+  scene.add(new THREE.HemisphereLight(0xFFF9EF, 0xB3A487, 0.30));
+  scene.add(new THREE.AmbientLight(0xFFF4E4, 0.05));
 
-  var key = new THREE.DirectionalLight(0xFFF0DC, 1.9);
+  var key = new THREE.DirectionalLight(0xFFF0DC, 2.05);
   key.position.set(-20, 27, 15);
   key.castShadow = true;
   key.shadow.mapSize.set(isSmall ? 1024 : 2048, isSmall ? 1024 : 2048);
@@ -297,7 +534,7 @@
   key.shadow.radius = 2.5;
   scene.add(key);
 
-  var fill = new THREE.DirectionalLight(0xD6E3EE, 0.28);
+  var fill = new THREE.DirectionalLight(0xD6E3EE, 0.22);
   fill.position.set(18, 9, -18);
   scene.add(fill);
   var rim = new THREE.DirectionalLight(0xFFE8C6, 0.18);
@@ -347,6 +584,7 @@
     var m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
       map: tex, transparent: true, opacity: .9, depthWrite: false
     }));
+    m.userData.noMask = true;
     m.position.set(0, -1.62, 0.5);
     scene.add(m);
   })();
@@ -445,6 +683,17 @@
     bank(36, 0.56, 0.7, 0.28, 6.92);
     bank(36, 0.12, 1.0, 0.6, 0.26);
     bank(36, 0.12, 1.0, 0.6, 6.94);
+
+    /* coping course along both banks: regular dressed blocks, not one long
+       extrusion — the joints are what make the water edge read as built */
+    for (var cbx = -17.6; cbx <= 17.6; cbx += 0.92) {
+      [-1, 1].forEach(function (sd) {
+        var cg = new THREE.BoxGeometry(0.84, 0.10, 0.94);
+        cg.translate(cbx, 0.62, sd === -1 ? 0.30 : 6.90);
+        cg.applyMatrix4(rotM);
+        push('stone', cg);
+      });
+    }
   })();
 
   /* ---------------------------------------------------------------- bridge */
@@ -496,99 +745,203 @@
   })();
 
   /* ---------------------------------------------------------------- facades */
-  function facadeGlass(cx, cz, w, d, y0, floorH, floors, k) {
-    k = k === undefined ? 0.86 : k;
-    for (var f = 0; f < floors; f++) {
-      var y = y0 + f * floorH + floorH * 0.55;
-      var hh = floorH * 0.30;
-      var gw = w * k, gd = d * 0.8;
-      push('glass', place(new THREE.BoxGeometry(gw, hh, 0.07), cx, y, cz + d / 2 + 0.02));
-      push('glass', place(new THREE.BoxGeometry(gw, hh, 0.07), cx, y, cz - d / 2 - 0.02));
-      push('glass', place(new THREE.BoxGeometry(0.07, hh, gd), cx + w / 2 + 0.02, y, cz));
-      push('glass', place(new THREE.BoxGeometry(0.07, hh, gd), cx - w / 2 - 0.02, y, cz));
+  /* A bay is modelled in its own frame: local X across the facade, Y up, +Z
+     facing out. Change the parent frame and the same bay serves the front, the
+     rear and both flanks. Every opening gets a reveal, a projecting sill and a
+     glazed pane set back behind the wall face — the shadow line is what reads
+     long before the glass does. */
+  function windowBay(px, pz, nx, nz, u, y, ow, oh) {
+    var alongX = nz !== 0;
+    var tx = alongX ? 1 : 0, tz = alongX ? 0 : 1;
+    var bx = px + tx * u, bz = pz + tz * u;
+    var REV = 0.14;
+    var F = 0.07;
 
-      /* mullions and sills — the joint reads long before the glass does */
-      var nx = Math.max(2, Math.round(gw / 1.15));
-      for (var i = 1; i < nx; i++) {
-        var ox = -gw / 2 + i * gw / nx;
-        box('wall2', 0.055, hh + 0.04, 0.1, cx + ox, y, cz + d / 2 + 0.075);
-        box('wall2', 0.055, hh + 0.04, 0.1, cx + ox, y, cz - d / 2 - 0.075);
-      }
-      box('wall2', gw + 0.1, 0.055, 0.1, cx, y - hh / 2, cz + d / 2 + 0.075);
-      box('wall2', gw + 0.1, 0.055, 0.1, cx, y - hh / 2, cz - d / 2 - 0.075);
-      var nz = Math.max(2, Math.round(gd / 1.15));
-      for (var j = 1; j < nz; j++) {
-        var oz = -gd / 2 + j * gd / nz;
-        box('wall2', 0.1, hh + 0.04, 0.055, cx + w / 2 + 0.075, y, cz + oz);
-        box('wall2', 0.1, hh + 0.04, 0.055, cx - w / 2 - 0.075, y, cz + oz);
+    function slab(wd, ht, dep, off, du, dy, key) {
+      var X = bx + tx * du + nx * off;
+      var Z = bz + tz * du + nz * off;
+      if (alongX) box(key, wd, ht, dep, X, y + dy, Z);
+      else box(key, dep, ht, wd, X, y + dy, Z);
+    }
+
+    slab(ow, oh, 0.05, -REV * 0.78, 0, 0, 'glass');
+    slab(F, oh + F, REV, -REV / 2, -ow / 2 - F / 2, 0, 'wall2');
+    slab(F, oh + F, REV, -REV / 2, ow / 2 + F / 2, 0, 'wall2');
+    slab(ow + F * 2, F, REV, -REV / 2, 0, oh / 2 + F / 2, 'wall2');
+    slab(ow + F * 2 + 0.10, 0.085, 0.30, -0.04, 0, -oh / 2 - 0.042, 'stone');
+    if (!isSmall) {
+      slab(0.05, oh - 0.02, 0.07, -REV * 0.70, 0, 0, 'wall2');
+      slab(ow - 0.12, 0.045, 0.07, -REV * 0.70, 0, oh * 0.12, 'wall2');
+    }
+  }
+
+  /* Bays are spaced from the face width with a fixed end margin, so a wide
+     elevation and a narrow one both terminate cleanly at the corner. */
+  function facadeGlass(cx, cz, w, d, y0, floorH, floors, k) {
+    k = k === undefined ? 0.64 : k;
+    var hw = w / 2, hd = d / 2;
+    var MARGIN = 0.74, TARGET = 1.8;
+    var faces = [
+      { len: w, px: cx, pz: cz + hd, nx: 0, nz: 1 },
+      { len: w, px: cx, pz: cz - hd, nx: 0, nz: -1 },
+      { len: d, px: cx + hw, pz: cz, nx: 1, nz: 0 },
+      { len: d, px: cx - hw, pz: cz, nx: -1, nz: 0 }
+    ];
+    for (var f = 0; f < floors; f++) {
+      var y = y0 + f * floorH + floorH * 0.52;
+      var oh = Math.min(floorH * 0.56, 2.05);
+      for (var fi = 0; fi < faces.length; fi++) {
+        var F = faces[fi];
+        var count = Math.max(1, Math.round((F.len - MARGIN * 2) / TARGET));
+        var span = (F.len - MARGIN * 2) / count;
+        var ow = Math.min(span * k, 2.05);
+        for (var i = 0; i < count; i++) {
+          windowBay(F.px, F.pz, F.nx, F.nz, -F.len / 2 + MARGIN + (i + 0.5) * span, y, ow, oh);
+        }
       }
     }
   }
 
-  /* — Great Hall — */
+  /* Entrance on a +z wall: threshold, reveal, timber leaves, glazed transom and
+     a canopy on two brackets. */
+  function doorway(cx, pz, dw, dh) {
+    var REV = 0.30, base = 0.30;
+    box('stone', dw + 1.5, 0.15, 1.5, cx, 0.075, pz + 0.62);
+    box('stone', dw + 1.0, 0.15, 1.1, cx, 0.225, pz + 0.44);
+    box('wall2', 0.13, dh, REV, cx - dw / 2 - 0.06, base + dh / 2, pz - REV / 2 + 0.05);
+    box('wall2', 0.13, dh, REV, cx + dw / 2 + 0.06, base + dh / 2, pz - REV / 2 + 0.05);
+    box('wall2', dw + 0.26, 0.15, REV, cx, base + dh + 0.075, pz - REV / 2 + 0.05);
+    push('wood', place(new THREE.BoxGeometry(dw / 2 - 0.05, dh - 0.16, 0.08), cx - dw / 4, base + dh / 2, pz - REV * 0.8));
+    push('wood', place(new THREE.BoxGeometry(dw / 2 - 0.05, dh - 0.16, 0.08), cx + dw / 4, base + dh / 2, pz - REV * 0.8));
+    box('wall2', 0.05, dh - 0.16, 0.10, cx, base + dh / 2, pz - REV * 0.72);
+    box('glass', dw - 0.06, 0.34, 0.05, cx, base + dh - 0.19, pz - REV * 0.8);
+    /* canopy */
+    box('wall2', dw + 1.5, 0.10, 0.95, cx, base + dh + 0.52, pz + 0.40);
+    box('wall2', dw + 1.5, 0.06, 0.14, cx, base + dh + 0.44, pz + 0.86);
+    [-1, 1].forEach(function (s) {
+      box('metal', 0.07, 0.5, 0.07, cx + s * (dw / 2 + 0.5), base + dh + 0.26, pz + 0.72);
+    });
+  }
+
+  function parapet(x, z, w, d, y, t) {
+    t = t || 0.26;
+    var hh = 0.40;
+    box('wall2', w, hh, t, x, y + hh / 2, z - d / 2 + t / 2);
+    box('wall2', w, hh, t, x, y + hh / 2, z + d / 2 - t / 2);
+    box('wall2', t, hh, d - t * 2, x - w / 2 + t / 2, y + hh / 2, z);
+    box('wall2', t, hh, d - t * 2, x + w / 2 - t / 2, y + hh / 2, z);
+    /* coping: a pale cap that catches the key light along the skyline */
+    box('stone', w + 0.08, 0.07, t + 0.12, x, y + hh + 0.035, z - d / 2 + t / 2);
+    box('stone', w + 0.08, 0.07, t + 0.12, x, y + hh + 0.035, z + d / 2 - t / 2);
+    box('stone', t + 0.12, 0.07, d - t * 2, x - w / 2 + t / 2, y + hh + 0.035, z);
+    box('stone', t + 0.12, 0.07, d - t * 2, x + w / 2 - t / 2, y + hh + 0.035, z);
+  }
+
+  function waterTank(x, y, z) {
+    var r = 0.44, h = 0.72;
+    cyl('metal', r, r, h, x, y + h / 2 + 0.34, z, 18);
+    cyl('metal', 0.03, r, 0.24, x, y + h + 0.46, z, 18);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) {
+      box('metal', 0.06, 0.34, 0.06, x + s[0] * (r - 0.08), y + 0.17, z + s[1] * (r - 0.08));
+    });
+  }
+
+  /* — Great Hall: portico facing the canal, hipped tile roof, roof lantern — */
   (function () {
-    var x = -7.0, z = -7.8, w = 10.0, d = 6.8, h = 4.8;
-    box('stone', w + 0.6, 0.42, d + 0.6, x, 0.21, z);
-    softBox('wall', w, h, d, x, h / 2, z, 0, 0.07);
-    box('wall2', w + 0.44, 0.24, d + 0.44, x, h + 0.12, z);
-    ridgeRoof('roof', w + 1.4, d + 1.4, 2.2, x, h + 0.24, z, 0);
+    var x = -7.0, z = -7.8, w = 10.0, d = 6.8, h = 4.7, b = 0.36;
+    box('stone', w + 1.15, 0.18, d + 1.15, x, 0.09, z);
+    box('stone', w + 0.80, 0.18, d + 0.80, x, 0.27, z);
+    softBox('wall', w, h, d, x, b + h / 2, z, 0, 0.06);
+    box('wall2', w + 0.42, 0.20, d + 0.42, x, b + h - 0.10, z);
+    ridgeRoof('roof', w + 1.5, d + 1.5, 2.30, x, b + h, z, 0);
+
+    /* clerestory band above the portico roof line */
+    facadeGlass(x, z, w, d, b + 2.62, 1.85, 1, 0.60);
+
+    /* portico */
+    var pz = z + d / 2;
+    box('stone', w * 0.88, 0.30, 1.95, x, b + 0.15, pz + 0.95);
+    box('stone', w * 0.80, 0.16, 1.55, x, b + 0.38, pz + 0.78);
     for (var i = -3; i <= 3; i++) {
-      cyl('wall', 0.19, 0.21, 4.3, x + i * 1.38, 2.35, z + d / 2 + 0.62, 12);
+      var cxp = x + i * 1.32;
+      cyl('stone', 0.25, 0.28, 0.16, cxp, b + 0.53, pz + 0.85, 18);
+      cyl('stone', 0.185, 0.215, 3.30, cxp, b + 2.26, pz + 0.85, 18);
+      cyl('stone', 0.265, 0.185, 0.20, cxp, b + 4.01, pz + 0.85, 18);
     }
-    box('wall2', 9.6, 0.3, 0.56, x, 4.5, z + d / 2 + 0.62);
-    box('stone', 9.0, 0.24, 2.6, x, 0.12, z + d / 2 + 1.25);
-    box('stone', 7.8, 0.24, 0.8, x, 0.36, z + d / 2 + 1.9);
-    push('glass', place(new THREE.BoxGeometry(2.4, 3.0, 0.12), x, 1.7, z + d / 2 + 0.05));
-    facadeGlass(x, z, w, d, 1.3, 3.2, 1, 0.72);
-    box('wall2', 2.2, 2.4, 2.2, x, h + 2.8, z);
-    ridgeRoof('slate', 2.7, 2.7, 1.35, x, h + 4.0, z, 0);
-    cyl('metal', 0.035, 0.035, 1.3, x, h + 5.15, z, 6);
-    cyl('glass', 0.4, 0.4, 0.09, x, h + 3.4, z + 1.12, 16);
+    box('wall2', w * 0.88, 0.34, 0.68, x, b + 4.28, pz + 0.85);
+    box('wall2', w * 0.94, 0.16, 1.10, x, b + 4.53, pz + 0.95);
+    doorway(x, pz, 2.7, 3.10);
+
+    /* roof lantern on the ridge */
+    var ridge = b + h + 2.30;
+    box('wall2', 2.0, 2.2, 2.0, x, ridge + 1.10, z);
+    push('glass', place(new THREE.BoxGeometry(1.2, 1.1, 0.08), x, ridge + 1.35, z + 1.02));
+    push('glass', place(new THREE.BoxGeometry(0.08, 1.1, 1.2), x + 1.02, ridge + 1.35, z));
+    ridgeRoof('slate', 2.6, 2.6, 1.25, x, ridge + 2.20, z, 0);
+    cyl('metal', 0.035, 0.035, 1.10, x, ridge + 4.05, z, 8);
+    push('gold', place(new THREE.SphereGeometry(0.11, 12, 10), x, ridge + 4.66, z));
+
+    /* rear chimney stack */
+    box('stone', 0.85, 1.40, 0.85, x + 3.3, b + h + 1.40, z - 1.7);
+    box('stone', 1.00, 0.12, 1.00, x + 3.3, b + h + 2.16, z - 1.7);
   })();
 
-  /* — Library tower — */
+  /* — Library tower: three tiers, corner pilasters, parapet, roof plant — */
   (function () {
-    var x = 6.4, z = -8.2, w = 6.2, d = 6.2;
-    box('stone', w + 0.6, 0.42, d + 0.6, x, 0.21, z);
-    softBox('wall', w, 4.2, d, x, 2.1, z, 0, 0.08);
-    box('wall2', w + 0.34, 0.26, d + 0.34, x, 4.33, z);
-    softBox('wall', w - 0.7, 4.1, d - 0.7, x, 6.4, z, 0, 0.07);
-    box('wall2', w + 0.08, 0.26, d + 0.08, x, 8.53, z);
-    softBox('wall', w - 1.7, 2.4, d - 1.7, x, 9.9, z, 0, 0.06);
-    box('wall2', 3.3, 0.24, 3.3, x, 11.2, z);
-    for (var i = -3; i <= 3; i++) {
-      box('wall2', 0.16, 3.7, 0.24, x + i * 0.82, 6.4, z + d / 2 + 0.08);
-      box('wall2', 0.24, 3.7, 0.16, x + w / 2 + 0.08, 6.4, z + i * 0.82);
-    }
-    facadeGlass(x, z, w, d, 1.2, 4.0, 1, 0.76);
-    push('glass', place(new THREE.BoxGeometry(2.1, 2.9, 0.13), x, 1.45, z + d / 2 + 0.04));
-    box('stone', 2.9, 0.14, 1.1, x, 0.09, z + d / 2 + 0.55);
-    box('metal', 1.1, 0.6, 1.1, x + 1.0, 11.6, z - 0.9);
+    var x = 6.4, z = -8.2, w = 6.2, d = 6.2, b = 0.36;
+    box('stone', w + 1.20, 0.18, d + 1.20, x, 0.09, z);
+    box('stone', w + 0.85, 0.18, d + 0.85, x, 0.27, z);
+
+    softBox('wall', w, 4.2, d, x, b + 2.1, z, 0, 0.06);
+    facadeGlass(x, z, w, d, b + 1.05, 2.70, 1, 0.58);
+    box('wall2', w + 0.34, 0.20, d + 0.34, x, b + 4.20, z);
+    doorway(x, z + d / 2, 2.4, 3.00);
+
+    var y2 = b + 4.42;
+    softBox('wall2', w - 0.40, 4.0, d - 0.40, x, y2 + 2.0, z, 0, 0.05);
+    facadeGlass(x, z, w - 0.40, d - 0.40, y2 + 0.72, 2.55, 1, 0.56);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) {
+      box('wall2', 0.52, 4.0, 0.52, x + s[0] * (w / 2 - 0.50), y2 + 2.0, z + s[1] * (d / 2 - 0.50));
+    });
+    box('wall2', w - 0.08, 0.22, d - 0.08, x, y2 + 4.0, z);
+
+    var y3 = y2 + 4.23;
+    softBox('wall', w - 1.30, 2.45, d - 1.30, x, y3 + 1.23, z, 0, 0.05);
+    facadeGlass(x, z, w - 1.30, d - 1.30, y3 + 0.66, 1.50, 1, 0.54);
+    box('wall2', w - 0.72, 0.24, d - 0.72, x, y3 + 2.50, z);
+    parapet(x, z, w - 0.72, d - 0.72, y3 + 2.62);
+
+    box('metal', 1.00, 0.52, 1.00, x + 1.15, y3 + 3.06, z - 1.05);
+    cyl('metal', 0.14, 0.14, 0.75, x - 1.40, y3 + 3.24, z - 1.15, 8);
+    cyl('metal', 0.14, 0.14, 0.75, x - 0.95, y3 + 3.24, z - 1.45, 8);
   })();
 
-  /* — West studio row — */
+  /* — West studio row: two storeys, slate gable, chimneys — */
   (function () {
-    var x = -13.8, z = -2.8, w = 4.8, d = 9.2, h = 3.6;
-    box('stone', w + 0.5, 0.32, d + 0.5, x, 0.16, z);
-    softBox('wall2', w, h, d, x, h / 2, z, 0, 0.07);
-    ridgeRoof('slate', w + 1.0, d + 1.1, 1.35, x, h, z, 0);
-    facadeGlass(x, z, w, d, 0.8, 1.5, 2, 0.74);
-    box('wall', 1.0, 1.3, 1.0, x + 1.1, h + 0.65, z - 2.5);
+    var x = -13.8, z = -2.8, w = 4.8, d = 9.2, h = 3.8, b = 0.30;
+    box('stone', w + 0.55, 0.16, d + 0.55, x, 0.08, z);
+    box('stone', w + 0.30, 0.14, d + 0.30, x, 0.23, z);
+    softBox('wall2', w, h, d, x, b + h / 2, z, 0, 0.06);
+    facadeGlass(x, z, w, d, b + 0.72, 1.55, 2, 0.62);
+    box('wall2', w + 0.30, 0.18, d + 0.30, x, b + h, z);
+    ridgeRoof('slate', w + 1.05, d + 1.15, 1.42, x, b + h + 0.09, z, 0);
+    box('stone', 0.62, 1.10, 0.62, x, b + h + 1.95, z - 3.15);
+    box('stone', 0.74, 0.10, 0.74, x, b + h + 2.53, z - 3.15);
+    box('stone', 0.52, 0.90, 0.52, x, b + h + 1.75, z + 2.55);
   })();
 
-  /* — East teaching block — */
+  /* — East teaching block: three storeys, parapet, stair head and tank — */
   (function () {
-    var x = 13.6, z = -2.4, w = 6.0, d = 8.0, h = 5.2;
-    box('stone', w + 0.5, 0.32, d + 0.5, x, 0.16, z);
-    softBox('wall', w, h, d, x, h / 2, z, 0, 0.07);
-    box('wall2', w + 0.28, 0.36, 0.28, x, h + 0.16, z + d / 2);
-    box('wall2', w + 0.28, 0.36, 0.28, x, h + 0.16, z - d / 2);
-    box('wall2', 0.28, 0.36, d, x + w / 2, h + 0.16, z);
-    box('wall2', 0.28, 0.36, d, x - w / 2, h + 0.16, z);
-    facadeGlass(x, z, w, d, 0.85, 1.5, 3, 0.82);
-    box('wall2', 1.8, 1.4, 1.8, x - 1.3, h + 0.7, z - 1.1);
-    box('metal', 0.85, 0.45, 0.85, x + 1.5, h + 0.5, z + 2.1);
-    box('wall2', 0.1, 0.22, 2.8, x - w / 2 - 0.8, 3.0, z + 1.0);
+    var x = 13.6, z = -2.4, w = 6.0, d = 8.0, h = 5.4, b = 0.30;
+    box('stone', w + 0.60, 0.16, d + 0.60, x, 0.08, z);
+    box('stone', w + 0.35, 0.14, d + 0.35, x, 0.23, z);
+    softBox('wall', w, h, d, x, b + h / 2, z, 0, 0.06);
+    facadeGlass(x, z, w, d, b + 0.88, 1.52, 3, 0.64);
+    box('wall2', w + 0.06, 0.22, d + 0.06, x, b + h - 0.11, z);
+    parapet(x, z, w, d, b + h, 0.26);
+    box('wall2', 1.9, 1.45, 1.9, x - 1.15, b + h + 0.86, z - 1.55);
+    box('stone', 2.05, 0.10, 2.05, x - 1.15, b + h + 1.63, z - 1.55);
+    waterTank(x + 1.65, b + h, z + 2.05);
   })();
 
   /* — Domed pavilion — */
@@ -667,6 +1020,9 @@
     plate('path', 1.5, 5.6, 13.4, 3.4, 0.04, 0.42);
     plate('path', 2.4, 2.4, 9.1, 6.0, 0.04, 0.5);
     plate('path', 2.6, 1.4, -0.6, 7.45, 0.04);
+    /* stone apron in front of the hall's portico */
+    plate('path', 10.6, 2.6, -7.0, -2.55, 0.045);
+    plate('path', 3.0, 6.4, 10.6, -6.4, 0.045);
   })();
 
   /* — fountain on the approach plaza — */
@@ -742,6 +1098,8 @@
   Object.keys(buckets).forEach(function (k) {
     var geo = merge(buckets[k]);
     if (!geo) return;
+    /* roofs keep the UVs authored with their slope, not a world projection */
+    if (SURF[k] && k !== 'roof' && k !== 'slate') worldUV(geo, SURF[k].tile);
     var mesh = new THREE.Mesh(geo, M[k] || M.wall);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
@@ -781,13 +1139,16 @@
     cluster(-10.4, 8.2, 1.6, 6);
     for (var x = -15; x <= 15; x += 2.6) spots.push([x, -1.5 + Math.random() * 0.3]);
 
+    /* Three overlapping lobes per tree instead of one ball: the silhouette
+       gets a crown and a shadow with some structure, for two extra instances. */
+    var LOBES = 3;
     var canopyGeo = new THREE.IcosahedronGeometry(1, 1);
-    canopyGeo.scale(1, 0.78, 1);
-    var canopy = new THREE.InstancedMesh(canopyGeo, std(0xffffff, 0.92), spots.length);
+    canopyGeo.scale(1, 0.82, 1);
+    var canopy = new THREE.InstancedMesh(canopyGeo, std(0xffffff, 0.86), spots.length * LOBES);
     canopy.castShadow = true;
     canopy.receiveShadow = true;
 
-    var trunkGeo = new THREE.CylinderGeometry(0.06, 0.09, 1, 5);
+    var trunkGeo = new THREE.CylinderGeometry(0.055, 0.10, 1, 6);
     trunkGeo.translate(0, 0.5, 0);
     var trunk = new THREE.InstancedMesh(trunkGeo, std(0x7E6647, 0.95), spots.length);
     trunk.castShadow = true;
@@ -796,19 +1157,24 @@
     for (var i = 0; i < spots.length; i++) {
       var s = 0.5 + Math.random() * 0.45;
       var th = 0.44 + s * 0.5;
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * Math.PI);
-      m.compose(
-        new THREE.Vector3(spots[i][0] * SPREAD, th + s * 0.52, spots[i][1] * SPREAD),
-        q, new THREE.Vector3(s * (0.9 + Math.random() * 0.3), s, s * (0.9 + Math.random() * 0.3))
-      );
-      canopy.setMatrixAt(i, m);
-      var golden = Math.random() < 0.26;
-      col.setHex(golden ? C.gold : (Math.random() < 0.5 ? C.leafA : C.leafB));
-      col.offsetHSL(0, 0, (Math.random() - 0.5) * 0.045);
-      canopy.setColorAt(i, col);
-
+      var golden = Math.random() < 0.24;
+      var base = golden ? C.gold : (Math.random() < 0.5 ? C.leafA : C.leafB);
+      for (var l = 0; l < LOBES; l++) {
+        var lx = l === 0 ? 0 : (l === 1 ? -1 : 1) * s * 0.42;
+        var lz = l === 0 ? 0 : s * 0.30;
+        var ls = l === 0 ? 1 : 0.68 + Math.random() * 0.16;
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * Math.PI);
+        m.compose(
+          new THREE.Vector3(spots[i][0] * SPREAD + lx, th + s * (l === 0 ? 0.58 : 0.36) + s * ls * 0.30, spots[i][1] * SPREAD + lz),
+          q, new THREE.Vector3(s * ls * 1.05, s * ls * 0.92, s * ls * 1.05)
+        );
+        canopy.setMatrixAt(i * LOBES + l, m);
+        col.setHex(base);
+        col.offsetHSL(0, (Math.random() - 0.5) * 0.05, (Math.random() - 0.5) * 0.05 + (l === 0 ? 0 : 0.015));
+        canopy.setColorAt(i * LOBES + l, col);
+      }
       m.compose(new THREE.Vector3(spots[i][0] * SPREAD, 0, spots[i][1] * SPREAD),
-        new THREE.Quaternion(), new THREE.Vector3(s, th + s * 0.6, s));
+        new THREE.Quaternion(), new THREE.Vector3(s * 0.9, th + s * 0.5, s * 0.9));
       trunk.setMatrixAt(i, m);
     }
     canopy.instanceMatrix.needsUpdate = true;
@@ -854,6 +1220,7 @@
       sizeAttenuation: true, alphaTest: 0.01
     });
     var pts = new THREE.Points(g, mat);
+    pts.userData.noMask = true;
     pts.frustumCulled = false;
     scene.add(pts);
 
@@ -891,6 +1258,7 @@
     var w = stage.clientWidth || window.innerWidth;
     var h = stage.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false);
+    if (RAYS) RAYS.resize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
 
@@ -924,6 +1292,156 @@
     scene.add(pm);
   }
 
+  /* ---------------------------------------------------------------- sun rays
+     Screen-space shafts in the spirit of the classic mask march: pass one
+     renders the scene flat black on white at half resolution, which is exactly
+     the open-sky mask; pass two marches every pixel toward the projected sun and
+     accumulates that mask with decay; pass three adds the result over the frame.
+     Roofs, canopies and the gate carve the shafts — no geometry is added for
+     light. */
+  var RAYS = (function () {
+    if (isSmall || reduce) return null;
+
+    var maskRT = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: true });
+    var rayRT = new THREE.WebGLRenderTarget(4, 4, {
+      depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter
+    });
+    rayRT.texture.colorSpace = THREE.NoColorSpace;
+
+    var quadGeo = new THREE.PlaneGeometry(2, 2);
+    var quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    var maskMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+
+    var rayMat = new THREE.ShaderMaterial({
+      uniforms: {
+        tMask: { value: maskRT.texture },
+        uSun: { value: new THREE.Vector2(0.5, 0.8) },
+        uDensity: { value: 0.90 },
+        uDecay: { value: 0.968 },
+        uStrength: { value: 0.0 },
+        uClip: { value: 0.0 },
+        uTint: { value: new THREE.Color(0xFFE7C2) }
+      },
+      vertexShader: [
+        'varying vec2 vUv;',
+        'void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }'
+      ].join('\n'),
+      fragmentShader: [
+        'precision highp float;',
+        'varying vec2 vUv;',
+        'uniform sampler2D tMask;',
+        'uniform vec2 uSun;',
+        'uniform float uDensity, uDecay, uStrength, uClip;',
+        'uniform vec3 uTint;',
+        'void main(){',
+        '  vec2 d = (vUv - uSun) * uDensity / 28.0;',
+        '  vec2 t = vUv;',
+        '  float sum = 0.0, w = 1.0, ws = 0.0;',
+        '  for (int i = 0; i < 28; i++){',
+        '    t -= d;',
+        '    if (t.x > 0.0 && t.x < 1.0 && t.y > 0.0 && t.y < 1.0) sum += texture2D(tMask, t).r * w;',
+        '    ws += w; w *= uDecay;',
+        '  }',
+        '  float rays = sum / max(ws, 0.0001);',
+        '  float open = smoothstep(0.05, 0.62, texture2D(tMask, vUv).r);',
+        '  float keep = smoothstep(uClip - 0.05, uClip + 0.005, vUv.x);',
+        '  gl_FragColor = vec4(uTint * rays * uStrength * open * keep, 1.0);',
+        '}'
+      ].join('\n')
+    });
+
+    var rayScene = new THREE.Scene();
+    rayScene.add(new THREE.Mesh(quadGeo, rayMat));
+
+    var compScene = new THREE.Scene();
+    /* Custom blend so the light adds to RGB but leaves the canvas alpha alone —
+       the page background has to stay transparent behind the diorama. */
+    compScene.add(new THREE.Mesh(quadGeo, new THREE.MeshBasicMaterial({
+      map: rayRT.texture, transparent: true,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation,
+      blendSrc: THREE.SrcAlphaFactor,
+      blendDst: THREE.OneFactor,
+      blendEquationAlpha: THREE.AddEquation,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
+      depthTest: false, depthWrite: false, opacity: 1
+    })));
+
+    /* The visible sun is nudged into frame from the key light's direction: with
+       the whole shaft pattern off-screen there is nothing to shape, and the
+       offset is small enough to stay consistent with the cast shadows. */
+    var rayQ = parseFloat(new URLSearchParams(location.search).get('rays'));
+    var boost = isNaN(rayQ) ? 1 : rayQ;
+    var nudge = new THREE.Vector2(0.26, -0.10);
+    var sunDir = new THREE.Vector3();
+    var sunPoint = new THREE.Vector3();
+    var clearCol = new THREE.Color();
+    var isOpen = false;
+
+    function sunUV() {
+      sunDir.copy(key.position).normalize();
+      sunPoint.copy(camera.position).addScaledVector(sunDir, 140);
+      var v = sunPoint.project(camera);
+      return { x: v.x * 0.5 + 0.5, y: v.y * 0.5 + 0.5, z: v.z };
+    }
+
+    return {
+      resize: function (w, h) {
+        var dpr = renderer.getPixelRatio();
+        var mw = Math.max(2, Math.round(w * dpr * 0.5));
+        var mh = Math.max(2, Math.round(h * dpr * 0.5));
+        maskRT.setSize(mw, mh);
+        rayRT.setSize(mw, mh);
+      },
+      update: function () {
+        if (!isOpen) isOpen = true;
+        renderer.getClearColor(clearCol);
+        var clearAlpha = renderer.getClearAlpha();
+
+        /* sky mask */
+        var hidden = [];
+        scene.traverse(function (o) {
+          if (o.userData && o.userData.noMask && o.visible) { o.visible = false; hidden.push(o); }
+        });
+        scene.overrideMaterial = maskMat;
+        renderer.setRenderTarget(maskRT);
+        renderer.setClearColor(0xffffff, 1);
+        renderer.clear();
+        renderer.render(scene, camera);
+        scene.overrideMaterial = null;
+        for (var i = 0; i < hidden.length; i++) hidden[i].visible = true;
+
+        /* march toward the sun, fading it out as it leaves frame */
+        var u = sunUV();
+        var edge = Math.min(Math.min(u.x, 1 - u.x), Math.min(u.y, 1 - u.y));
+        var fade = Math.max(0, Math.min(1, (edge + 0.30) / 0.34));
+        /* The chat card is translucent, so the shafts would read straight
+           through it. Stop the pass at its left edge instead of dimming the
+           whole effect to the point of invisibility. The stage is mirrored, so
+           a screen x maps to 1 - x / width in texture space. */
+        var card = document.querySelector('.panel');
+        if (card) {
+          var cr = card.getBoundingClientRect();
+          rayMat.uniforms.uClip.value = 1 - cr.left / window.innerWidth;
+        }
+        rayMat.uniforms.uSun.value.set(u.x + nudge.x, u.y + nudge.y);
+        rayMat.uniforms.uStrength.value = 0.34 * fade * fade * boost;
+        renderer.setRenderTarget(rayRT);
+        renderer.setClearColor(0x000000, 0);
+        renderer.clear();
+        renderer.render(rayScene, quadCam);
+
+        /* composite over the finished frame */
+        renderer.setRenderTarget(null);
+        renderer.setClearColor(clearCol, clearAlpha);
+        renderer.autoClear = false;
+        renderer.render(compScene, quadCam);
+        renderer.autoClear = true;
+      }
+    };
+  })();
+
   var clock = new THREE.Clock();
   var lookAt = new THREE.Vector3();
   var camPos = new THREE.Vector3();
@@ -939,8 +1457,9 @@
     var v = new THREE.Vector3(x, y, z).project(camera);
     return [Math.round((v.x + 1) / 2 * window.innerWidth), Math.round((1 - v.y) / 2 * window.innerHeight)];
   };
+  var stat = { calls: 0, tris: 0 };
   window.__sceneInfo = function () {
-    return 'calls=' + renderer.info.render.calls + ' tri=' + renderer.info.render.triangles +
+    return 'calls=' + stat.calls + ' tri=' + stat.tris +
       ' dir=' + camDir.toArray().map(function (v) { return v.toFixed(2); }).join(',') +
       ' cam=' + camera.position.toArray().map(function (v) { return v.toFixed(1); }).join(',') +
       ' fov=' + camera.fov;
@@ -981,6 +1500,9 @@
     if (canalTex && !reduce) { canalTex.offset.x = (t * 0.0045) % 1; canalBump.offset.x = (t * 0.0045) % 1; }
     motes.update(t, dt);
     renderer.render(scene, camera);
+    stat.calls = renderer.info.render.calls;
+    stat.tris = renderer.info.render.triangles;
+    if (RAYS) RAYS.update();
 
     if (window.__boatWorld) {
       window.__boatScreen = window.__proj(
