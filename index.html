@@ -6,6 +6,30 @@
 <title>Chatbot for Tongji University Campus Card Services</title>
 <meta name="description" content="Chatbot for Tongji University Campus Card Services — a guide who knows the small print, standing beside a 1:500 model of the Siping Road campus.">
 <style>
+  /* ---------------------------------------------------------------- typefaces
+     Two families, each doing one job:
+       Cardji Serif (Source Serif 4, variable 200-900 + optical size) carries the
+       display voice — it has the quiet authority of a university press rather
+       than the affect of a fashion serif.
+       Cardji Sans (Inter, variable 100-900 + optical size) carries every piece
+       of chrome that has to be read at speed: messages, labels, buttons.
+     CJK is deliberately not downloaded. The only Chinese on the page is the
+     wordmark's "咔叽", so both stacks name a humanist CJK fallback (PingFang /
+     YaHei) rather than shipping a multi-megabyte Song/Ming family for two
+     glyph clusters. A serif display face and a grotesque UI face is also the
+     pairing that survives translation: Source Serif 4 has a true Song sibling
+     in Source Han Serif, Inter's proportions sit comfortably beside Source Han
+     Sans. */
+  @font-face{
+    font-family:"Cardji Serif";
+    src:url("assets/fonts/source-serif-4.woff2") format("woff2-variations");
+    font-weight:200 900;font-style:normal;font-display:swap;
+  }
+  @font-face{
+    font-family:"Cardji Sans";
+    src:url("assets/fonts/inter.woff2") format("woff2-variations");
+    font-weight:100 900;font-style:normal;font-display:swap;
+  }
   :root{
     --paper:#F3EEE5;
     --paper-2:#FCF8F0;
@@ -18,16 +42,63 @@
     --navy:#1D2A36;
     --pad:clamp(20px,4.6vw,66px);
     --ease:cubic-bezier(.22,.61,.24,1);
-    --mono:"SFMono-Regular",ui-monospace,"Consolas","Roboto Mono",monospace;
-    --sans:"Inter","Helvetica Neue",Helvetica,Arial,"Segoe UI",sans-serif;
-    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
     --panel-w:min(720px,49vw);
+
+    /* ---- type system -------------------------------------------------------
+       Two ladders, because this page is two products: an editorial hero and a
+       dense chat panel. Display steps run at 1.2 (Major Third-ish, condensed
+       for a three-line hero that must not push the diorama around); UI steps
+       run at 1.143, the step size dense interfaces need when the whole range
+       from label to body is only five points.
+
+       display  40 / 1.13 / 400   hero only, three lines, never wrapped
+       body     16 / 1.60 / 400   messages and lede — reading text
+       ui       14 / 1.35 / 500   names, sample-question titles, input
+       small    13 / 1.50 / 400   subtitles, the arrow glyph
+       label    11 / 1.20 / 500   tracked caps above a block
+       micro    10 / 1.20 / 500   status, author, index — the floor
+
+       Nothing sits below 10px. The previous file ran nine different sizes
+       under 12px (7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 12) with six different
+       tracking values doing the same visual job. */
+    --font-display:"Cardji Serif","Source Serif 4","Songti SC","STSong","SimSun",Georgia,serif;
+    --font-ui:"Cardji Sans","Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+
+    --fs-display:clamp(27px,2.78vw,40px);
+    --fs-body:16px;
+    --fs-ui:14px;
+    --fs-small:13px;
+    --fs-label:11px;
+    --fs-micro:10px;
+
+    --lh-display:1.13;
+    --lh-body:1.6;
+    --lh-ui:1.35;
+    --lh-small:1.5;
+
+    --ls-display:-.019em;
+    --ls-body:-.004em;
+    --ls-ui:-.006em;
+    /* tracking ladder: the smaller the caps, the more air they need. One
+       value per band, so a label at 10px never sits at .22em beside one at .14em */
+    --ls-caps:.14em;      /* 10px caps: pill, author, tag */
+    --ls-label:.12em;     /* 11px caps: section label, masthead */
+    --ls-word:.08em;      /* mixed-case micro text: wordmark, bubble tag */
+
+    /* 34em, not 66ch: a ch is the width of the zero (0.63em in this face),
+       so 66ch would hold ~85 lowercase characters. 34em lands at 66-70. */
+    --measure:34em;       /* 45-75 characters: the reading limit */
   }
   *{box-sizing:border-box}
+  /* form controls do not inherit type: without this the whole sample-question
+     list and the send button rendered in the UA default (Arial), beside
+     messages set in the brand face */
+  button,input,select,textarea{font-family:inherit;font-size:inherit;letter-spacing:inherit}
   html,body{height:100%}
   body{
     margin:0;background:var(--paper);color:var(--ink);
-    font-family:var(--sans);-webkit-font-smoothing:antialiased;
+    font-family:var(--font-ui);font-size:var(--fs-body);letter-spacing:var(--ls-body);
+    -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
     overflow:hidden;
   }
   ::selection{background:rgba(169,106,74,.18)}
@@ -103,12 +174,12 @@
     position:fixed;left:0;right:0;top:0;z-index:6;
     display:flex;align-items:center;justify-content:space-between;gap:24px;
     padding:21px var(--pad);
-    font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;
+    font-family:var(--font-ui);font-size:var(--fs-label);letter-spacing:var(--ls-label);text-transform:uppercase;
     color:var(--muted);
     opacity:0;
   }
-  .top .mark{display:flex;align-items:center;gap:10px;color:var(--ink);letter-spacing:.14em}
-  .top .mark span{text-transform:none;letter-spacing:.06em}
+  .top .mark{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:500;letter-spacing:var(--ls-word)}
+  .top .mark span{text-transform:none;letter-spacing:var(--ls-word)}
   .mark svg{width:19px;height:19px}
   .top .mid{display:flex;align-items:center;gap:9px;white-space:nowrap}
   .top .dot{width:4px;height:4px;border-radius:50%;background:var(--terra)}
@@ -131,32 +202,22 @@
     background:radial-gradient(54% 50% at 34% 42%, rgba(245,240,231,.94) 0%, rgba(245,240,231,.66) 40%, rgba(245,240,231,.22) 64%, rgba(245,240,231,0) 79%);
     filter:blur(8px);pointer-events:none;
   }
-  .kicker{
-    display:flex;align-items:center;gap:12px;margin-bottom:20px;
-    font-family:var(--mono);font-size:9.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--terra);
-    opacity:0;
-  }
-  .kicker::before{content:"";width:30px;height:1px;background:currentColor;opacity:.55}
   h1{
     margin:0;
-    font-family:var(--serif);font-weight:400;
-    font-size:clamp(26px,2.86vw,40px);
-    line-height:1.05;letter-spacing:-.022em;
+    font-family:var(--font-display);font-weight:400;
+    font-size:var(--fs-display);
+    line-height:var(--lh-display);letter-spacing:var(--ls-display);
+    font-optical-sizing:auto;   /* drive Source Serif 4's display cut */
     color:var(--ink);
   }
   h1 .ln{display:block;overflow:hidden;padding-bottom:.1em}
   h1 .ln > i{display:block;font-style:normal;transform:translateY(112%);}
   .lede{
-    margin:22px 0 0;max-width:30ch;
-    font-size:14px;line-height:1.62;color:var(--ink-2);
+    margin:22px 0 0;max-width:34ch;
+    font-size:var(--fs-body);line-height:var(--lh-body);letter-spacing:var(--ls-body);
+    color:var(--ink-2);
     opacity:0;
   }
-  .strip{
-    margin-top:24px;padding-top:14px;border-top:1px solid var(--line);
-    font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
-    opacity:0;
-  }
-  .strip b{font-weight:400;color:var(--ink)}
 
   /* ---------------------------------------------------------------- mascot */
   .mascot{
@@ -243,7 +304,7 @@
     background:rgba(252,248,240,.96);
     border:1px solid rgba(23,21,15,.10);
     box-shadow:0 22px 44px -26px rgba(60,44,26,.62), 0 2px 6px -3px rgba(60,44,26,.2);
-    font-size:12.5px;line-height:1.52;color:var(--ink-2);
+    font-size:var(--fs-ui);line-height:1.5;letter-spacing:var(--ls-ui);color:var(--ink-2);
     opacity:0;transform:translateY(8px);pointer-events:none;
     transition:opacity .4s ease,transform .5s var(--ease);
   }
@@ -254,8 +315,8 @@
   }
   .say.on{opacity:1;transform:translateY(0)}
   .tag-mini{
-    display:block;font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;
-    text-transform:none;color:var(--muted);margin-bottom:6px;
+    display:block;font-family:var(--font-ui);font-size:var(--fs-micro);font-weight:500;
+    letter-spacing:var(--ls-word);text-transform:none;color:var(--muted);margin-bottom:6px;
   }
 
   /* ---------------------------------------------------------------- chat panel */
@@ -286,11 +347,10 @@
     box-shadow:0 60px 120px -54px rgba(58,42,24,.66), 0 2px 12px -5px rgba(58,42,24,.2), inset 0 1px 0 rgba(255,255,255,.8);
   }
   body.chat-wide .log{padding:26px 34px 10px}
-  body.chat-wide .msg p{max-width:70%}
-  body.chat-wide .msg.me p{max-width:62%}
+  body.chat-wide .msg p{max-width:min(70%,var(--measure))}
+  body.chat-wide .msg.me p{max-width:min(62%,var(--measure))}
   body.chat-wide .phead{padding:22px 30px 19px}
   body.chat-wide .ask{padding:18px 26px 16px}
-  body.chat-wide .ask input{font-size:15px}
   body.chat-wide .starter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
   body.chat-wide .starter .st-h{grid-column:1/-1}
   .phead{
@@ -302,12 +362,12 @@
     background:#0F1A24;border:1px solid rgba(23,21,15,.16);
   }
   .avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 26%;transform:scale(1.5)}
-  .pname{font-size:14px;letter-spacing:-.01em;line-height:1.2;margin-right:auto;min-width:0}
+  .pname{font-family:var(--font-ui);font-size:var(--fs-ui);font-weight:500;letter-spacing:var(--ls-ui);line-height:1.2;margin-right:auto;min-width:0}
   .prow{display:flex;align-items:center;gap:9px;min-width:0}
   .hactions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
   .pname small{
-    display:block;font-family:var(--mono);font-size:8.5px;letter-spacing:.18em;
-    text-transform:uppercase;color:var(--muted);margin-top:4px;
+    display:block;font-family:var(--font-ui);font-size:var(--fs-micro);font-weight:400;
+    letter-spacing:var(--ls-caps);text-transform:uppercase;color:var(--muted);margin-top:5px;
   }
   .hbtn{
     width:33px;height:33px;flex:0 0 auto;display:grid;place-items:center;
@@ -324,8 +384,9 @@
   body.chat-wide .hbtn.expand{color:var(--ink);border-color:rgba(23,21,15,.26)}
   .pill{
     display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;
-    font-family:var(--mono);font-size:8px;letter-spacing:.18em;text-transform:uppercase;
-    color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:4px 9px 4px 7px;
+    font-family:var(--font-ui);font-size:var(--fs-micro);font-weight:500;
+    letter-spacing:var(--ls-caps);text-transform:uppercase;
+    color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:4px 8px 4px 7px;
     background:rgba(255,255,255,.34);
     transition:color .3s,border-color .3s,background .3s;
   }
@@ -345,23 +406,29 @@
   .log::-webkit-scrollbar-thumb{background:rgba(23,21,15,.16);border-radius:4px}
   .msg{display:flex;flex-direction:column;gap:6px;margin-bottom:17px}
   .msg .who{
-    font-family:var(--mono);font-size:8px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);
+    font-family:var(--font-ui);font-size:var(--fs-micro);font-weight:500;
+    letter-spacing:var(--ls-caps);text-transform:uppercase;color:var(--muted);
   }
-  .msg .who.name{text-transform:none;letter-spacing:.12em}
+  .msg .who.name{text-transform:none;letter-spacing:var(--ls-word)}
   .msg p{
-    margin:0;font-size:14px;line-height:1.66;color:var(--ink-2);
+    margin:0;font-size:var(--fs-body);line-height:var(--lh-body);letter-spacing:var(--ls-body);
+    color:var(--ink-2);
     background:rgba(255,255,255,.6);
     border:1px solid rgba(23,21,15,.085);
-    padding:11px 14px;border-radius:3px;max-width:93%;
+    padding:12px 15px;border-radius:3px;
+    /* the bubble stops at 66 characters, not at 93% of the card: at the card's
+       full width a line ran to ~90 characters and the eye lost its return */
+    max-width:min(93%,var(--measure));
     box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
   }
   .msg.me{align-items:flex-end}
   .msg.me p{
     background:var(--navy);border-color:rgba(29,42,54,.9);color:#F6F1E6;
-    max-width:86%;box-shadow:0 6px 18px -12px rgba(17,26,34,.8);
+    max-width:min(86%,var(--measure));box-shadow:0 6px 18px -12px rgba(17,26,34,.8);
   }
   .note-tag{
-    font-family:var(--mono);font-size:7.5px;letter-spacing:.16em;text-transform:uppercase;
+    font-family:var(--font-ui);font-size:var(--fs-micro);font-weight:500;
+    letter-spacing:var(--ls-caps);text-transform:uppercase;
     color:var(--terra);opacity:.86;padding-left:2px;
   }
   .typing{display:flex;gap:5px;padding:14px 15px;background:rgba(255,255,255,.6);border:1px solid rgba(23,21,15,.085);border-radius:3px;width:max-content}
@@ -372,25 +439,35 @@
 
   .starter{margin:2px 0 0;padding-top:2px;border-top:1px solid var(--line-2)}
   .starter .st-h{
-    font-family:var(--mono);font-size:8px;letter-spacing:.22em;text-transform:uppercase;
+    font-family:var(--font-ui);font-size:var(--fs-label);font-weight:500;
+    letter-spacing:var(--ls-label);text-transform:uppercase;
     color:var(--muted);padding:13px 2px 9px;
   }
   .starter button{
-    display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:10px;
+    display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:12px;
     width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line-2);
-    padding:11px 4px 11px 2px;cursor:pointer;color:var(--ink-2);
+    padding:12px 4px 12px 2px;cursor:pointer;color:var(--ink-2);
     transition:background .25s,color .25s,padding .3s var(--ease);
   }
   .starter button:hover{background:rgba(255,255,255,.55);padding-left:8px;color:var(--ink)}
   .starter .st-i{
-    font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;color:var(--terra);opacity:.8;
+    font-family:var(--font-ui);font-size:var(--fs-label);font-weight:400;
+    font-variant-numeric:tabular-nums;
+    letter-spacing:.06em;color:var(--terra);opacity:.8;
   }
-  .starter .st-c b{display:block;font-size:12.5px;font-weight:400;color:var(--ink);letter-spacing:-.005em}
+  /* the title is the only interactive label in the panel, so it carries the
+     weight the message body does not: 500 against 400, and 14 against 13 for
+     the subtitle. Without the weight step both rows read as one grey block. */
+  .starter .st-c b{
+    display:block;font-size:var(--fs-ui);font-weight:500;line-height:var(--lh-ui);
+    color:var(--ink);letter-spacing:var(--ls-ui);
+  }
   .starter .st-c em{
-    display:block;margin-top:3px;font-style:normal;font-size:10.5px;line-height:1.45;
-    color:var(--muted);letter-spacing:.005em;
+    display:block;margin-top:3px;font-style:normal;
+    font-size:var(--fs-small);line-height:var(--lh-small);
+    color:var(--muted);letter-spacing:0;
   }
-  .starter .st-a{font-size:12px;color:var(--muted);opacity:.7;transition:transform .3s var(--ease),opacity .3s}
+  .starter .st-a{font-size:var(--fs-small);color:var(--muted);opacity:.7;transition:transform .3s var(--ease),opacity .3s}
   .starter button:hover .st-a{transform:translateX(3px);opacity:1}
 
   .ask{
@@ -422,7 +499,7 @@
   }
   .ask input{
     flex:1;min-width:0;border:0;background:transparent;outline:none;
-    font-family:var(--sans);font-size:14px;color:var(--ink);padding:11px 2px;
+    font-family:var(--font-ui);font-size:var(--fs-body);letter-spacing:var(--ls-body);color:var(--ink);padding:11px 2px;
   }
   .ask input::placeholder{color:var(--muted);opacity:.9}
   .send{
@@ -443,23 +520,23 @@
   @media (max-width:1220px){
     :root{--panel-w:min(600px,52vw)}
     .copy{width:min(360px,36vw)}
-    h1{font-size:clamp(25px,3vw,38px)}
+    :root{--fs-display:clamp(26px,2.9vw,36px)}
     .mascot{width:clamp(200px,16.5vw,244px)}
   }
   @media (max-width:980px){
     :root{--panel-w:min(520px,54vw)}
     .copy{width:min(330px,38vw)}
-    .lede{font-size:13.5px}
+    .lede{max-width:31ch}
     .strip{display:none}
     .mascot{width:190px}
     .say{max-width:min(220px,24vw)}
   }
   @media (max-width:820px){
-    .top{padding:16px var(--pad);font-size:9px}
+    .top{padding:16px var(--pad)}
     .top .mid{display:none}
     .copy{top:9vh;width:calc(100% - 2*var(--pad) - 26vw)}
-    h1{font-size:clamp(24px,5.4vw,34px)}
-    .lede{font-size:13px;margin-top:16px;max-width:26ch}
+    :root{--fs-display:clamp(24px,5.2vw,32px);--fs-body:15px}
+    .lede{margin-top:16px;max-width:27ch}
     .mascot{
       left:auto;right:calc(var(--pad) - 8px);bottom:calc(min(60vh,520px) + 12px);
       top:auto;width:min(24vw,132px);
@@ -474,16 +551,20 @@
     body.chat-wide .msg p{max-width:92%}
     body.chat-wide .starter{display:block}
     .log{padding:16px 16px 4px}
-    .msg p{font-size:13.5px}
     .phead{padding:14px 16px 12px}
     .sugs{display:none}
     .ask{padding:11px 12px 10px}
     .bokeh .b1{opacity:.35}
   }
   @media (max-width:560px){
-    .copy{width:calc(100% - 2*var(--pad) - 30vw)}
-    h1{font-size:clamp(22px,6vw,29px)}
-    .lede{max-width:22ch;font-size:12.5px}
+    /* Source Serif 4 sets ~7% wider than the old Palatino stack, so the third
+       line no longer clears the speech bubble. Narrow the column and cap the
+       bubble instead of dropping the hero to an unreadable size: the headline
+       takes a fourth line, nothing is covered. */
+    .copy{width:calc(100% - 2*var(--pad) - 39vw)}
+    :root{--fs-display:clamp(22px,5.9vw,28px)}
+    .mascot .say{max-width:min(150px,39vw)}
+    .lede{max-width:23ch}
     .mascot{width:min(33vw,140px);bottom:calc(min(62vh,500px) + 12px)}
     .panel{height:min(62vh,500px)}
     .panel .pfoot span:last-child{display:none}

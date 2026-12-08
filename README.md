@@ -25,6 +25,7 @@ Opening `index.html` straight from disk also works, but a local server is recomm
 | `assets/three.min.js` | Three.js r152 (vendored) |
 | `assets/gsap.min.js` | GSAP 3.12.5 (vendored) |
 | `assets/cardji*.webp` | CardJi sprites: default, calm/dry, sad (missed answer), mobile water version |
+| `assets/fonts/*.woff2` | Self-hosted variable fonts: Source Serif 4 (display), Inter (UI) |
 | `assets/scene-fallback.jpg` | Static render shown if WebGL is unavailable |
 
 ## Behaviour
@@ -66,8 +67,44 @@ light's direction to bring it into frame. The composite stops at the chat card's
 the card is translucent and would otherwise show the bands through the UI. Disabled on small
 screens and for `prefers-reduced-motion`; append `?rays=0` to turn it off.
 
+## Typography
+
+Two families, both self-hosted, both variable — 194 KB total, no CDN:
+
+| Role | Face | File |
+|---|---|---|
+| Display (the H1 only) | Source Serif 4 | `assets/fonts/source-serif-4.woff2` |
+| UI, body, every label | Inter | `assets/fonts/inter.woff2` |
+
+Both carry an optical-size axis, so the 40 px headline gets its true display cut and the 10 px
+labels get the small cut, from one file each. Everything else is a CSS variable in `:root`:
+
+```
+display  40 / 1.13 / 400 / -.019em      mobile 27 -> 22
+body     16 / 1.60 / 400 / -.004em      measure capped at 34em
+ui       14 / 1.35 / 500 / -.006em
+small    13 / 1.50 / 400
+label    11 / 1.20 / 500 / .12em
+micro    10 / 1.20 / 500 / .14em        the floor — nothing is smaller
+```
+
+Display runs on a 1.2 ladder, UI on a 1.143 ladder: from 10 px to 16 px there are only five
+steps, and a 1.2 step would separate a label from its body text by more than the whole range.
+Note `--measure` is in `em`, not `ch`: a `ch` is the width of the zero (0.63 em in this face), so
+`66ch` would hold 85 lowercase characters instead.
+
+Chinese is deliberately **not** downloaded — the only Chinese on the page is the two glyphs of
+"咔叽", so both stacks name a humanist CJK fallback (PingFang / YaHei) rather than shipping a
+multi-megabyte Song family. A serif display face plus a grotesque UI face is also the pairing that
+survives translation: Source Serif 4 has a true Song sibling in Source Han Serif.
+
+Three fixes came out of the audit and are not decorative: form controls do not inherit
+`font-family`, so `button,input{font-family:inherit}` was needed (the whole sample-question list
+had been rendering in Arial); bubbles stop at 34em instead of 93% of the card, which took the line
+from ~90 characters to ~68; and on ≤560 px the copy column was re-fitted so the headline no longer
+runs under the speech bubble.
+
 ## Notes
 
-- Chinese text is set in 楷体 (KaiTi), Latin in Calibri.
 - The campus model is stylised, not a survey-accurate reconstruction.
 - Built with Three.js + GSAP; mascot art generated and matted separately, then optimised to WebP.
