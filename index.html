@@ -638,7 +638,10 @@
        background is opaque enough that no one can tell. */
     .panel{
       -webkit-backdrop-filter:none;backdrop-filter:none;
-      background:rgba(253,250,243,.965);
+      /* Fully opaque, not .965: expanded on a phone the sheet sits right on top
+         of the 92px headline, and that last 3.5% showed the letters through it
+         as a ghost. Blur is gone here anyway, so nothing is lost by closing it. */
+      background:#FDFAF3;
     }
   }
   @media (max-width:560px){
