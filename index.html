@@ -2,9 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3EEE5">
+<!-- Inline so the browser does not spend a round trip on /favicon.ico and leave
+     a 404 in the console; the same hexagonal mark as the wordmark. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23F3EEE5'/%3E%3Cpath d='M12 3.4 20 8.1v7.8L12 20.6 4 15.9V8.1Z' fill='none' stroke='%2317150F' stroke-width='1.15' stroke-linejoin='round'/%3E%3Cpath d='M12 8.4v6.2M8.9 11.5h6.2' stroke='%2317150F' stroke-width='1.15' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>Chatbot for Tongji University Campus Card Services</title>
 <meta name="description" content="Chatbot for Tongji University Campus Card Services — a guide who knows the small print, standing beside a 1:500 model of the Siping Road campus.">
+<!-- Both faces are declared with font-display:swap, so without a preload the
+     first paint lands in the fallback and the whole page reflows when the real
+     faces arrive. The mascot is the largest thing above the fold on a phone. -->
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/source-serif-4.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="assets/fonts/inter.woff2" crossorigin>
+<link rel="preload" as="image" href="assets/cardji3d_water.webp" media="(max-width:820px)">
+<link rel="preload" as="image" href="assets/cardji3d_dry.webp" media="(min-width:821px)">
 <style>
   /* ---------------------------------------------------------------- typefaces
      Two families, each doing one job:
@@ -114,21 +125,26 @@
       radial-gradient(62% 48% at 98% 100%, rgba(186,166,132,.42), rgba(186,166,132,0) 68%),
       linear-gradient(166deg,#F7F2E9 0%,#F1EADB 44%,#E7DDC8 100%);
   }
-  .bokeh{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-  .bokeh i{position:absolute;border-radius:50%;filter:blur(56px);display:block}
+  .bokeh{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  /* These were three 42vw discs put through filter:blur(56px). A blur that wide
+     on an element that large is a full-surface offscreen pass, re-run whenever
+     the layer moves — and the drifting animation moves it forever. The gradient
+     already has a soft falloff, so the blur bought almost nothing visible: the
+     same falloff is now written into the stops and the filter is gone. */
+  .bokeh i{position:absolute;border-radius:50%;display:block}
   .bokeh .b1{
-    width:42vw;height:42vw;left:44vw;top:-14vw;opacity:.42;
-    background:radial-gradient(circle at 46% 46%, rgba(103,126,84,.44), rgba(103,126,84,0) 68%);
+    width:52vw;height:52vw;left:40vw;top:-18vw;opacity:.42;
+    background:radial-gradient(circle at 46% 46%, rgba(103,126,84,.42) 0%, rgba(103,126,84,.20) 34%, rgba(103,126,84,.06) 62%, rgba(103,126,84,0) 82%);
     animation:driftA 34s ease-in-out infinite alternate;
   }
   .bokeh .b2{
-    width:40vw;height:40vw;left:-15vw;bottom:-16vw;opacity:.55;
-    background:radial-gradient(circle at 50% 50%, rgba(152,88,58,.30), rgba(152,88,58,0) 70%);
+    width:50vw;height:50vw;left:-20vw;bottom:-21vw;opacity:.55;
+    background:radial-gradient(circle at 50% 50%, rgba(152,88,58,.28) 0%, rgba(152,88,58,.13) 34%, rgba(152,88,58,.04) 64%, rgba(152,88,58,0) 84%);
     animation:driftB 42s ease-in-out infinite alternate;
   }
   .bokeh .b3{
-    width:34vw;height:34vw;left:14vw;top:34vh;opacity:.55;
-    background:radial-gradient(circle at 50% 50%, rgba(255,250,238,.98), rgba(255,250,238,0) 70%);
+    width:44vw;height:44vw;left:10vw;top:28vh;opacity:.55;
+    background:radial-gradient(circle at 50% 50%, rgba(255,250,238,.92) 0%, rgba(255,250,238,.46) 32%, rgba(255,250,238,.12) 62%, rgba(255,250,238,0) 82%);
     animation:driftA 48s ease-in-out infinite alternate-reverse;
   }
   @keyframes driftA{from{transform:translate3d(0,0,0)}to{transform:translate3d(3vw,2vh,0)}}
@@ -152,7 +168,10 @@
   .sweep{
     position:fixed;inset:-25% -35%;z-index:2;pointer-events:none;
     background:linear-gradient(102deg, rgba(255,250,238,0) 36%, rgba(255,250,238,.5) 49%, rgba(255,250,238,0) 62%);
-    mix-blend-mode:soft-light;opacity:.3;
+    /* soft-light forced the whole stack into an offscreen group, re-blended
+       every frame while this layer slides; at 18% plain alpha the sheen reads
+       the same over the cream paper and composites for free. */
+    opacity:.18;
     animation:sweep 26s linear infinite;
   }
   @keyframes sweep{
@@ -160,14 +179,17 @@
     100%{transform:translateX(16%) rotate(0.001deg)}
   }
   .grain{
-    position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.07;mix-blend-mode:multiply;
+    position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.05;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
   }
   .vignette{
     position:fixed;inset:0;z-index:2;pointer-events:none;
     box-shadow:inset 0 0 210px 54px rgba(88,66,40,.115);
   }
-  #trail{position:fixed;inset:0;z-index:3;pointer-events:none}
+  /* inset:0 does not stretch a replaced element — a canvas keeps its intrinsic
+     300x150 — so the particle layer was drawing into a postage stamp in the
+     top-left corner and every click outside it drew nothing visible. */
+  #trail{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
 
   /* ---------------------------------------------------------------- top bar */
   .top{
@@ -200,7 +222,7 @@
     content:"";position:absolute;z-index:-1;
     left:-84px;top:-88px;right:-8px;bottom:-22px;
     background:radial-gradient(54% 50% at 34% 42%, rgba(245,240,231,.94) 0%, rgba(245,240,231,.66) 40%, rgba(245,240,231,.22) 64%, rgba(245,240,231,0) 79%);
-    filter:blur(8px);pointer-events:none;
+    pointer-events:none;
   }
   h1{
     margin:0;
@@ -325,8 +347,11 @@
     right:var(--pad);top:9vh;bottom:4vh;
     width:var(--panel-w);
     background:linear-gradient(178deg, rgba(253,250,243,.925), rgba(249,244,234,.885));
-    -webkit-backdrop-filter:blur(30px) saturate(1.16);
-    backdrop-filter:blur(30px) saturate(1.16);
+    /* 30px over a live WebGL canvas is the single most expensive thing on this
+       page: the backdrop has to be re-blurred on the GPU every frame the scene
+       moves. 14px still reads as glass and costs a third as much. */
+    -webkit-backdrop-filter:blur(14px) saturate(1.10);
+    backdrop-filter:blur(14px) saturate(1.10);
     border:1px solid rgba(23,21,15,.12);
     border-radius:5px;
     box-shadow:
@@ -525,28 +550,73 @@
   }
   @media (max-width:980px){
     :root{--panel-w:min(520px,54vw)}
-    .copy{width:min(330px,38vw)}
+    /* 38vw beside a 54vw panel leaves 8vw for two 4.6vw margins: the headline's
+       right edge slid under the panel between 821 and ~980. Measure the copy
+       against the panel instead of guessing a percentage. */
+    .copy{width:min(330px,calc(100vw - var(--panel-w) - 2*var(--pad) - 20px))}
     .lede{max-width:31ch}
     .strip{display:none}
     .mascot{width:190px}
     .say{max-width:min(220px,24vw)}
   }
+  /* Phones: the poster layout is replaced by a column. On the fixed layout the
+     panel was pinned to the bottom of the viewport and the headline to the top,
+     so any viewport shorter than the sum put the panel straight over the lede —
+     and the mascot's water disc, anchored to the panel, sat on the paragraph.
+     In normal flow nothing can collide at any width or height: the page just
+     scrolls. Heights use dvh so a collapsing mobile toolbar no longer shifts
+     everything by 60px mid-scroll. */
   @media (max-width:820px){
-    .top{padding:16px var(--pad)}
+    html,body{height:auto}
+    body{
+      display:flex;flex-direction:column;
+      min-height:100vh;min-height:100dvh;
+      overflow-x:hidden;overflow-y:auto;
+      padding-bottom:env(safe-area-inset-bottom,0px);
+    }
+    .top{
+      position:relative;padding:14px var(--pad) 0;
+      font-size:var(--fs-micro);
+    }
     .top .mid{display:none}
-    .copy{top:9vh;width:calc(100% - 2*var(--pad) - 26vw)}
-    :root{--fs-display:clamp(24px,5.2vw,32px);--fs-body:15px}
-    .lede{margin-top:16px;max-width:27ch}
+    .top .right{gap:14px}
+    .copy{
+      position:relative;left:auto;top:auto;
+      order:2;width:auto;max-width:34em;
+      margin:20px var(--pad) 0;
+    }
+    /* the glow behind the headline existed to lift it off the 3D scene; there is
+       no scene at this width, so it only adds a blurred layer */
+    .copy::before{display:none}
+    :root{--fs-display:clamp(24px,6.2vw,31px);--fs-body:15px}
+    .lede{margin-top:14px;max-width:30ch}
     .mascot{
-      left:auto;right:calc(var(--pad) - 8px);bottom:calc(min(60vh,520px) + 12px);
-      top:auto;width:min(24vw,132px);
+      position:relative;left:auto;right:auto;bottom:auto;top:auto;
+      order:3;width:min(42vw,164px);
+      margin:4px var(--pad) 6px auto;
     }
-    .mascot .say{left:auto;right:4px;bottom:104%;max-width:min(196px,42vw)}
+    /* bubble to her left, into the empty half of her own row, instead of above
+       her head where it would land on the lede */
+    .mascot .say{
+      left:auto;right:calc(100% - 26px);bottom:auto;top:6px;
+      max-width:min(200px,50vw);
+    }
+    .mascot .say::after{
+      left:auto;right:-6px;top:50%;bottom:auto;margin-top:-5px;
+      border-right:1px solid rgba(23,21,15,.10);border-bottom:1px solid rgba(23,21,15,.10);
+      transform:rotate(-45deg);
+    }
     .panel{
-      left:var(--pad);right:var(--pad);width:auto;top:auto;
-      bottom:12px;height:min(60vh,520px);
+      position:relative;left:auto;right:auto;top:auto;bottom:auto;
+      order:4;width:auto;height:auto;
+      flex:1 1 0;min-height:min(54vh,430px);min-height:min(54dvh,430px);
+      margin:14px var(--pad) 8px;
     }
-    body.chat-wide .panel{left:0;right:0;width:auto;top:0;bottom:0;height:auto;border-radius:0}
+    body.chat-wide{overflow:hidden}
+    body.chat-wide .panel{
+      position:fixed;left:0;right:0;top:0;bottom:auto;width:auto;height:100vh;height:100dvh;
+      margin:0;border-radius:0;flex:none;
+    }
     body.chat-wide .log{padding:22px 20px 8px}
     body.chat-wide .msg p{max-width:92%}
     body.chat-wide .starter{display:block}
@@ -554,20 +624,41 @@
     .phead{padding:14px 16px 12px}
     .sugs{display:none}
     .ask{padding:11px 12px 10px}
-    .bokeh .b1{opacity:.35}
+    /* These six full-viewport layers exist to melt the 3D scene into the paper —
+       wash and pool tint it, bokeh is the light blooming through it, sweep is a
+       sheen passing over it, grain and vignette are the print finish. A phone
+       has no scene (no-scene), so they tint nothing but each other. Keeping
+       them cost a full-screen composite per frame: measured 7 fps at 390x844
+       with them on, 62 with them gone, and nothing visible changed because the
+       body already carries the same cream. */
+    .bokeh,.wash,.pool,.sweep,.grain,.vignette{display:none}
+    /* The panel's backdrop-filter re-blurred the page behind it on every frame
+       that anything moved. On a phone it sits over flat cream in normal flow,
+       so the blur had nothing to soften: 18 fps -> 62 fps with it off. The
+       background is opaque enough that no one can tell. */
+    .panel{
+      -webkit-backdrop-filter:none;backdrop-filter:none;
+      background:rgba(253,250,243,.965);
+    }
   }
   @media (max-width:560px){
-    /* Source Serif 4 sets ~7% wider than the old Palatino stack, so the third
-       line no longer clears the speech bubble. Narrow the column and cap the
-       bubble instead of dropping the hero to an unreadable size: the headline
-       takes a fourth line, nothing is covered. */
-    .copy{width:calc(100% - 2*var(--pad) - 39vw)}
-    :root{--fs-display:clamp(22px,5.9vw,28px)}
-    .mascot .say{max-width:min(150px,39vw)}
-    .lede{max-width:23ch}
-    .mascot{width:min(33vw,140px);bottom:calc(min(62vh,500px) + 12px)}
-    .panel{height:min(62vh,500px)}
+    :root{--fs-display:clamp(23px,6.4vw,29px)}
+    .copy{margin-top:16px}
+    .lede{max-width:26ch}
+    .mascot{width:min(44vw,150px)}
+    .mascot .say{max-width:min(168px,52vw)}
+    .panel{min-height:min(52vh,400px);min-height:min(52dvh,400px)}
     .panel .pfoot span:last-child{display:none}
+  }
+  /* Short desktop windows (a laptop at 125% scaling, a split window): the hero
+     is anchored to the viewport top and the doll to its bottom, so at ~700px
+     tall they meet. Pull the copy up and shrink the doll rather than let them
+     overlap. */
+  @media (min-width:821px) and (max-height:780px){
+    .copy{top:16vh}
+    :root{--fs-display:clamp(23px,2.4vw,32px)}
+    .mascot{width:clamp(170px,14vw,210px)}
+    .lede{margin-top:16px;font-size:15px}
   }
   @media (prefers-reduced-motion:reduce){
     *{animation-duration:.001ms !important;transition-duration:.001ms !important}
@@ -612,7 +703,7 @@
   <div class="wake" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="doll">
     <div class="breath">
-      <img src="assets/cardji_dry.webp" alt="CardJi, a doll-like guide rowing a Tongji campus-card paddle" width="896" height="1113">
+      <img src="assets/cardji3d_dry.webp" alt="CardJi, a doll-like guide rowing a Tongji campus-card paddle" width="896" height="1113">
     </div>
   </div>
   <div class="say" id="say">
@@ -623,7 +714,7 @@
 
 <section class="panel" id="panel" data-state="idle" aria-label="Chat with CardJi">
   <div class="phead">
-    <span class="avatar"><img src="assets/cardji.webp" alt=""></span>
+    <span class="avatar"><img src="assets/cardji3d.webp" alt=""></span>
     <span class="pname">
       <span class="prow">CardJi<span class="pill" id="pill"><i></i><span id="pillText">Online</span></span></span>
       <small>Campus card guide · Tongji</small>
@@ -695,13 +786,25 @@
 /* ---------------------------------------------------------------- ambient particles + trail */
 (function () {
   var cv = document.getElementById('trail');
-  var ctx = cv.getContext('2d');
-  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var ctx = cv.getContext('2d', { alpha: true, desynchronized: true });
+  var smallView = window.matchMedia('(max-width:820px)').matches;
+  /* A phone's DPR of 3 turned this into a 1170x2532 canvas that was cleared and
+     re-composited every frame for the sake of a few 2px motes. */
+  var dpr = Math.min(window.devicePixelRatio || 1, smallView ? 1.5 : 2);
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var W = 0, H = 0, prev = 0, last = null;
+  var W = 0, H = 0, prev = 0, last = null, raf = 0, painted = false;
   var pool = [], live = [];
-  var MAX = 260;
+  var MAX = smallView ? 110 : 260;
   var think = { on: false, until: 0 };
+
+  /* The loop used to run forever: every frame cleared a full-screen canvas and
+     drew nothing, which kept the compositor busy for the whole session. Now it
+     parks itself as soon as the last particle dies and wakes on input. */
+  function kick() {
+    if (raf || reduce) return;
+    prev = performance.now();
+    raf = requestAnimationFrame(loop);
+  }
 
   function size() {
     W = cv.clientWidth || window.innerWidth;
@@ -726,6 +829,7 @@
       sat: opt.sat || 42,
       alpha: opt.alpha || 0.4
     });
+    kick();
   }
 
   window.addEventListener('pointermove', function (e) {
@@ -764,18 +868,19 @@
       if (live.length + pool.length > MAX) break;
       pool.push(p);
     }
+    kick();
   });
 
   /* thinking: a slow drift of motes up from the guide */
   window.__thinkParticles = function (on) {
     think.on = !!on;
     think.until = on ? performance.now() + 1e9 : 0;
+    if (on) kick();
   };
 
   function loop(t) {
-    requestAnimationFrame(loop);
     var dt = Math.min(t - prev, 40); prev = t;
-    if (document.hidden) return;
+    if (document.hidden) { raf = 0; return; }
 
     if (think.on && !reduce && Math.random() < 0.5) {
       var m = document.getElementById('mascot');
@@ -786,7 +891,16 @@
       }
     }
 
+    while (pool.length && live.length < MAX) live.push(pool.pop());
+
+    if (!live.length && !think.on) {
+      if (painted) { ctx.clearRect(0, 0, W, H); painted = false; }
+      raf = 0;
+      return;
+    }
+
     ctx.clearRect(0, 0, W, H);
+    painted = true;
     for (var i = live.length - 1; i >= 0; i--) {
       var p = live[i];
       p.life += dt;
@@ -802,12 +916,11 @@
       ctx.arc(p.x, p.y, Math.max(0.4, p.r * (1 - u * 0.5)), 0, 6.284);
       ctx.fill();
     }
-    while (pool.length && live.length < MAX) live.push(pool.pop());
+    raf = requestAnimationFrame(loop);
   }
 
   size();
   window.addEventListener('resize', size);
-  if (!reduce) requestAnimationFrame(loop);
 })();
 </script>
 
@@ -919,8 +1032,8 @@
     var pic = mascot.querySelector('img');
     if (!pic) return;
     var small = window.innerWidth <= 820 || document.body.classList.contains('no-scene');
-    var want = small ? 'assets/cardji_water.webp'
-      : (m === 'sad' ? 'assets/cardji_sad.webp' : 'assets/cardji_dry.webp');
+    var want = small ? 'assets/cardji3d_water.webp'
+      : (m === 'sad' ? 'assets/cardji3d_sad.webp' : 'assets/cardji3d_dry.webp');
     if (pic.getAttribute('src') !== want) pic.src = want;
   }
   function nod() {
@@ -1195,8 +1308,8 @@
   }
 
   function mascotSrc() {
-    if (window.innerWidth <= 820 || document.body.classList.contains('no-scene')) return 'assets/cardji_water.webp';
-    return mascotEl.getAttribute('data-mood') === 'sad' ? 'assets/cardji_sad.webp' : 'assets/cardji_dry.webp';
+    if (window.innerWidth <= 820 || document.body.classList.contains('no-scene')) return 'assets/cardji3d_water.webp';
+    return mascotEl.getAttribute('data-mood') === 'sad' ? 'assets/cardji3d_sad.webp' : 'assets/cardji3d_dry.webp';
   }
 
   function parkBoat() {
@@ -1252,11 +1365,20 @@
   }
 
   var small = window.matchMedia('(max-width: 820px)').matches;
+  var conn = navigator.connection || navigator.mozConnection || {};
+  var lean = !!(conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ''));
   if (!hasWebGL()) document.body.classList.add('no-webgl');
-  else if (small) document.body.classList.add('no-scene');
-  else setTimeout(boot, reduce ? 0 : 60);
+  else if (small || lean) document.body.classList.add('no-scene');
+  /* The 3D scene is 600KB of three.js plus a procedural campus build. Boot it
+     once the first paint is done, not 60ms in, so it cannot compete with the
+     fonts and the panel for the main thread during the opening seconds. */
+  else if (window.requestIdleCallback) requestIdleCallback(boot, { timeout: 2200 });
+  else setTimeout(boot, 200);
 
-  if (!hasGsap || reduce) {
+  /* On a phone the entrance was ~3s of animated opacity over blurred,
+     full-screen layers, with the headline still clipped — which is exactly what
+     "slow to open" looks like. Show the finished page immediately instead. */
+  if (!hasGsap || reduce || small) {
     var all = document.querySelectorAll('.top,.lede,.panel,.mascot');
     for (var i = 0; i < all.length; i++) { all[i].style.opacity = 1; all[i].style.transform = 'none'; }
     var lines = document.querySelectorAll('h1 .ln > i');

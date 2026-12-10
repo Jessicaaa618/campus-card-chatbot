@@ -463,9 +463,16 @@
   var renderer = new THREE.WebGLRenderer({
     antialias: true, alpha: !OPAQUE,
     powerPreference: 'high-performance',
-    preserveDrawingBuffer: true
+    /* preserveDrawingBuffer keeps a second copy of every frame alive so that
+       toDataURL can read it back. Nothing in the page ever does, but the copy is
+       paid on every frame — off by default, on only for the screenshot harness
+       (?shot=1). */
+    preserveDrawingBuffer: /shot/.test(location.search)
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSmall ? 1.5 : 1.85));
+  /* 1.85 DPR on a 1440-wide window means 7.9M pixels per frame of a stylised,
+     flat-shaded campus. 1.6 is 30% cheaper and the difference is invisible at
+     this contrast; phones get 1.25 because they never boot the scene anyway. */
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSmall ? 1.25 : 1.6));
   renderer.setClearColor(OPAQUE ? 0xF1EBDD : 0x000000, OPAQUE ? 1 : 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;

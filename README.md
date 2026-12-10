@@ -24,7 +24,7 @@ Opening `index.html` straight from disk also works, but a local server is recomm
 | `assets/scene.js` | Three.js campus: procedural buildings, canal, bridge, camera, projection helpers |
 | `assets/three.min.js` | Three.js r152 (vendored) |
 | `assets/gsap.min.js` | GSAP 3.12.5 (vendored) |
-| `assets/cardji*.webp` | CardJi sprites: default, calm/dry, sad (missed answer), mobile water version |
+| `assets/cardji3d*.webp` | CardJi sprites, restyled as a stylised 3D character: default, sad (missed answer), mobile water version, avatar crop |
 | `assets/fonts/*.woff2` | Self-hosted variable fonts: Source Serif 4 (display), Inter (UI) |
 | `assets/scene-fallback.jpg` | Static render shown if WebGL is unavailable |
 
@@ -108,3 +108,26 @@ runs under the speech bubble.
 
 - The campus model is stylised, not a survey-accurate reconstruction.
 - Built with Three.js + GSAP; mascot art generated and matted separately, then optimised to WebP.
+
+## Opening cost and breakpoints
+
+The page is one file plus a handful of assets, so the cost is in compositing, not transfers.
+Two things dominated it and both are now conditional:
+
+- **The poster layout was fixed.** `.copy` and the chat panel were pinned to the top and bottom of
+  the viewport, so any window shorter than the sum of the two put the panel straight over the
+  headline, and the mascot's water disc — anchored to the panel — landed on the paragraph. Below
+  820 px the page is now a normal flex column: nothing can collide at any width or height, the
+  page just scrolls. Heights use `dvh` so a collapsing mobile toolbar does not shift the layout
+  mid-scroll.
+- **Layer count.** Six full-viewport decoration layers (wash, pool, bokeh, sweep, grain, vignette)
+  and a `backdrop-filter` on the panel were re-blended on every frame that anything moved. They
+  exist to melt the 3D scene into the paper; a phone never loads the scene, so they are dropped
+  there, and the panel's blur drops from 30 px to 14 px on desktop (the backdrop is re-blurred per
+  frame, and 14 px still reads as glass). The entrance no longer runs on phones either — it was
+  ~3 s of animated opacity over those blurred layers, i.e. exactly what "slow to open" looks like.
+- `#trail` had `inset:0` but no width/height. `inset` does not stretch a replaced element, so the
+  particle canvas stayed at its intrinsic 300×150 and every click outside that corner drew nothing.
+- The 3D scene boots on `requestIdleCallback`, and `preserveDrawingBuffer` is off unless the URL
+  carries `?shot=1`, so the renderer no longer keeps a second copy of every frame for a
+  `toDataURL` nobody calls.
