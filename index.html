@@ -404,6 +404,79 @@
   .hbtn:active{transform:scale(.94)}
   .hbtn svg{width:15px;height:15px;display:block}
   .hbtn .i-collapse{display:none}
+  .hbtn.sessions.on{background:var(--navy);color:#F7F2E7;border-color:var(--navy)}
+  /* ---- conversation list drawer ---- */
+  .sessions-drawer{
+    position:absolute;z-index:8;top:0;left:0;right:0;bottom:0;
+    background:linear-gradient(180deg, rgba(251,247,238,.985), rgba(246,240,229,.985));
+    -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+    display:flex;flex-direction:column;
+    transform:translateY(-8px);opacity:0;pointer-events:none;
+    transition:opacity .28s ease,transform .28s var(--ease);
+  }
+  .sessions-drawer.on{opacity:1;transform:none;pointer-events:auto}
+  .sd-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:20px 22px 14px;border-bottom:1px solid rgba(23,21,15,.1);
+    font-family:var(--font-serif);font-size:17px;color:var(--ink);
+  }
+  .sd-new{
+    display:inline-flex;align-items:center;gap:5px;cursor:pointer;
+    font-family:var(--font-ui);font-size:11px;letter-spacing:var(--ls-caps);text-transform:uppercase;
+    color:#F7F2E7;background:var(--navy);border:1px solid var(--navy);border-radius:3px;padding:7px 11px;
+    transition:filter .2s;
+  }
+  .sd-new:hover{filter:brightness(1.12)}
+  .sd-new svg{width:13px;height:13px}
+  .sd-list{flex:1;overflow:auto;padding:8px 12px}
+  .sd-item{
+    display:flex;align-items:center;gap:8px;padding:11px 10px;border-radius:4px;cursor:pointer;
+    border:1px solid transparent;transition:background .2s,border-color .2s;
+  }
+  .sd-item:hover{background:rgba(255,255,255,.7)}
+  .sd-item.active{background:rgba(255,255,255,.92);border-color:rgba(23,21,15,.12)}
+  .sd-ico{flex:0 0 auto;width:15px;height:15px;color:var(--terra)}
+  .sd-meta{flex:1;min-width:0}
+  .sd-title{font-family:var(--font-ui);font-size:13px;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sd-sub{font-family:var(--font-ui);font-size:10px;letter-spacing:var(--ls-caps);
+    text-transform:uppercase;color:var(--muted);margin-top:3px}
+  .sd-del{
+    flex:0 0 auto;width:26px;height:26px;display:grid;place-items:center;cursor:pointer;
+    border:0;background:transparent;color:var(--muted);border-radius:3px;opacity:0;transition:opacity .2s,background .2s,color .2s;
+  }
+  .sd-item:hover .sd-del{opacity:1}
+  .sd-del:hover{background:rgba(169,106,74,.12);color:var(--terra)}
+  .sd-del svg{width:14px;height:14px}
+  .sd-empty{padding:30px 14px;text-align:center;color:var(--muted);font-family:var(--font-ui);font-size:12px;line-height:1.6}
+  .sd-foot{padding:12px 18px 18px;border-top:1px solid rgba(23,21,15,.1)}
+  .sd-compact{
+    width:100%;cursor:pointer;font-family:var(--font-ui);font-size:11px;letter-spacing:.02em;
+    color:var(--ink-2);background:rgba(255,255,255,.5);border:1px solid rgba(23,21,15,.14);
+    border-radius:3px;padding:9px;transition:background .2s;
+  }
+  .sd-compact:hover{background:rgba(255,255,255,.9)}
+  .sd-note{font-family:var(--font-ui);font-size:10px;color:var(--muted);margin-top:8px;line-height:1.5}
+  /* key input inside the conversations drawer */
+  .sd-key{margin-top:10px;padding-top:10px;border-top:1px solid rgba(23,21,15,.1);display:flex;flex-direction:column;gap:6px}
+  .sd-key label{font-family:var(--font-ui);font-size:10px;letter-spacing:var(--ls-caps);text-transform:uppercase;color:var(--muted)}
+  .sd-key input{
+    width:100%;border:1px solid var(--line);border-radius:3px;background:rgba(255,255,255,.7);
+    padding:8px 10px;font-family:var(--font-ui);font-size:12px;color:var(--ink);outline:none;
+  }
+  .sd-key input:focus{border-color:var(--terra)}
+  .sd-key button{
+    align-self:flex-start;font-family:var(--font-ui);font-size:11px;letter-spacing:.04em;cursor:pointer;
+    color:#F7F2E7;background:var(--navy);border:1px solid var(--navy);border-radius:3px;padding:6px 12px;
+  }
+  .sd-key-state{font-family:var(--font-ui);font-size:10px;color:var(--muted)}
+  .sd-key-state.on{color:#0F6E56}
+  .sugg-list{display:flex;flex-direction:column;gap:5px;margin-top:7px;max-width:min(93%,var(--measure))}
+  .sugg-list button{
+    text-align:left;font-family:var(--font-ui);font-size:11.5px;color:var(--ink-2);cursor:pointer;
+    background:rgba(255,255,255,.6);border:1px solid rgba(23,21,15,.14);border-radius:4px;padding:7px 9px;
+  }
+  .sugg-list button:hover{background:#fff;border-color:var(--terra)}
   body.chat-wide .hbtn.expand .i-expand{display:none}
   body.chat-wide .hbtn.expand .i-collapse{display:block}
   body.chat-wide .hbtn.expand{color:var(--ink);border-color:rgba(23,21,15,.26)}
@@ -446,6 +519,94 @@
     max-width:min(93%,var(--measure));
     box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
   }
+  .msg p a{color:var(--terra);text-decoration:underline;word-break:break-all}
+  .stream-cursor{
+    display:inline-block;width:2px;height:1em;vertical-align:-2px;margin-left:1px;
+    background:var(--terra);animation:caretBlink .9s steps(1) infinite;
+  }
+  @keyframes caretBlink{0%,49%{opacity:1}50%,100%{opacity:0}}
+  .guide-section{
+    margin-top:10px;max-width:min(96%,var(--measure));
+    border:1px solid rgba(23,21,15,.10);border-radius:5px;
+    background:rgba(255,255,255,.5);overflow:hidden;
+  }
+  .guide-method-head{
+    display:flex;align-items:center;gap:8px;cursor:pointer;
+    font-family:var(--font-ui);font-size:12.5px;font-weight:500;color:var(--navy);
+    padding:10px 13px;user-select:none;
+  }
+  .guide-method-head:hover{background:rgba(255,255,255,.5)}
+  .guide-arrow{color:var(--terra);font-size:11px;width:10px;flex:none}
+  .guide-method-count{
+    margin-left:auto;font-size:10px;font-weight:400;color:var(--muted);
+    letter-spacing:var(--ls-caps);text-transform:uppercase;
+  }
+  .guide-method-body{padding:2px 14px 12px}
+  .guide-table{
+    width:100%;border-collapse:collapse;margin:8px 0;font-size:11.5px;line-height:1.45;
+    font-family:var(--font-ui);color:var(--ink-2);
+  }
+  .guide-table th,.guide-table td{
+    border:1px solid rgba(23,21,15,.14);padding:6px 8px;text-align:left;vertical-align:top;
+  }
+  .guide-table th{background:rgba(29,42,54,.06);font-weight:500;color:var(--navy);font-size:10.5px;letter-spacing:.02em}
+  .guide-table tr:nth-child(even) td{background:rgba(255,255,255,.4)}
+  .guide-label{
+    font-family:var(--font-ui);font-size:10px;font-weight:500;letter-spacing:var(--ls-caps);
+    text-transform:uppercase;color:var(--muted);margin:10px 0 4px;
+  }
+  .guide-prereqs{margin:0;padding-left:16px;font-size:12px;line-height:1.6;color:var(--ink-2)}
+  .guide-steps{list-style:none;margin:0;padding:0;counter-reset:gs}
+  .guide-step{position:relative;padding:6px 0 6px 30px;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+  .guide-step:before{
+    content:attr(data-n);position:absolute;left:0;top:6px;
+    width:21px;height:21px;line-height:21px;text-align:center;border-radius:50%;
+    background:var(--navy);color:#F6F1E6;font-family:var(--font-ui);font-size:11px;font-weight:500;
+  }
+  .guide-substeps{margin:4px 0 0;padding-left:4px;list-style:none}
+  .guide-substeps li{font-size:12px;line-height:1.5;color:var(--ink-2);opacity:.9;padding:1px 0}
+  .guide-step .guide-figs{margin-top:7px}
+  .guide-step .callouts{margin-top:6px}
+  .msg .callouts{margin-top:10px;max-width:min(93%,var(--measure))}
+  .callout{
+    font-family:var(--font-ui);font-size:12px;line-height:1.5;
+    padding:8px 11px;margin-top:6px;border-left:3px solid;border-radius:2px;
+  }
+  .callout.note{background:rgba(85,110,130,.08);border-color:#5a6e80;color:var(--ink-2)}
+  .callout.caution{background:rgba(190,110,50,.10);border-color:#b96e2e;color:#6d4118}
+  .callout .callout-k{
+    font-weight:500;font-size:10px;letter-spacing:var(--ls-caps);text-transform:uppercase;
+    display:block;margin-bottom:2px;
+  }
+  .fig-group{margin-top:12px;max-width:min(93%,var(--measure))}
+  .fig-group-head{
+    font-family:var(--font-ui);font-size:var(--fs-micro);font-weight:500;
+    letter-spacing:var(--ls-caps);text-transform:uppercase;color:var(--terra);
+    margin-bottom:6px;display:flex;align-items:center;gap:8px;
+  }
+  .fig-group-head:before{content:"";display:block;width:16px;height:1px;background:var(--terra);opacity:.6}
+  .fig-cell{position:relative}
+  .fig-cap{
+    position:absolute;left:5px;bottom:5px;min-width:16px;height:16px;line-height:16px;
+    text-align:center;font-family:var(--font-ui);font-size:10px;color:#fff;
+    background:rgba(29,42,54,.82);border-radius:8px;padding:0 4px;
+  }
+  .msg .guide-figs{display:flex;flex-wrap:wrap;gap:8px;margin-top:0;max-width:min(93%,var(--measure))}
+  .msg .guide-figs img{
+    display:block;width:100%;max-width:340px;height:auto;border:1px solid rgba(23,21,15,.12);
+    border-radius:3px;background:#fff;cursor:zoom-in;
+  }
+  .fig-missing{
+    display:flex;align-items:center;justify-content:center;width:100%;max-width:340px;min-height:80px;
+    font-family:var(--font-ui);font-size:12px;color:#8a8578;border:1px dashed rgba(23,21,15,.2);
+    border-radius:3px;background:rgba(255,255,255,.6);
+  }
+  .fig-lightbox{
+    position:fixed;inset:0;background:rgba(20,20,18,.86);display:none;align-items:center;justify-content:center;
+    z-index:9999;padding:24px;
+  }
+  .fig-lightbox.on{display:flex}
+  .fig-lightbox img{max-width:94vw;max-height:90vh;object-fit:contain;background:#fff;border-radius:4px;cursor:zoom-out}
   .msg.me{align-items:flex-end}
   .msg.me p{
     background:var(--navy);border-color:rgba(29,42,54,.9);color:#F6F1E6;
@@ -537,6 +698,21 @@
   .send svg{width:16px;height:16px}
   .send:hover{filter:brightness(1.1)}
   .send:disabled{opacity:.35;cursor:default;transform:none}
+  /* Stop state: the send button becomes a stop control while streaming. */
+  .send.is-stop{background:var(--terra,#B4552F);border-color:var(--terra,#B4552F)}
+  .send.is-stop svg{width:14px;height:14px}
+  /* Stopped marker + regenerate action under the last bot reply. */
+  .note-tag.is-stopped{color:var(--terra,#B4552F);border-color:rgba(180,85,47,.35)}
+  .msg-actions{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .regen-btn{
+    display:inline-flex;align-items:center;gap:6px;font-family:var(--font-ui);
+    font-size:11px;letter-spacing:.02em;color:var(--ink-2);cursor:pointer;
+    background:rgba(255,255,255,.5);border:1px solid rgba(23,21,15,.16);
+    border-radius:100px;padding:6px 12px;transition:background .2s,border-color .2s,transform .18s var(--ease);
+  }
+  .regen-btn svg{width:12px;height:12px}
+  .regen-btn:hover{background:rgba(255,255,255,.9);border-color:rgba(23,21,15,.3)}
+  .regen-btn:active{transform:scale(.96)}
   /* ---------------------------------------------------------------- fallback */
   .no-webgl #stage{background:url(assets/scene-fallback.jpg) center/cover no-repeat}
   .no-scene #stage{display:none}
@@ -723,6 +899,12 @@
       <small>Campus card guide · Tongji</small>
     </span>
     <span class="hactions">
+      <button type="button" class="hbtn sessions" id="sessionsBtn" aria-label="Conversations" title="Conversations">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 4h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 3V6a2 2 0 0 1 0-2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M8 9h7M8 12h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+      </button>
       <button type="button" class="hbtn reset" id="reset" aria-label="Reset conversation" title="Reset conversation">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M19.2 10a7.3 7.3 0 1 0 .1 4M19.4 4.8V10h-5.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -737,6 +919,26 @@
         </svg>
       </button>
     </span>
+  </div>
+
+  <div class="sessions-drawer" id="sessionsDrawer" aria-hidden="true">
+    <div class="sd-head">
+      <span>Conversations</span>
+      <button type="button" class="sd-new" id="sdNew" title="New conversation">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        New
+      </button>
+    </div>
+    <div class="sd-list" id="sdList"></div>
+    <div class="sd-foot">
+      <button type="button" class="sd-compact" id="sdCompact" title="Compact older messages of this conversation into a saved memo">Compact this chat</button>
+      <div class="sd-key">
+        <label for="apiKey">Campus AI key</label>
+        <input type="password" id="apiKey" placeholder="sk-… (optional)" autocomplete="off">
+        <button type="button" id="saveKey">Save</button>
+        <span class="sd-key-state" id="keyState">No key · local guide only</span>
+      </div>
+    </div>
   </div>
 
   <div class="log" id="log" role="log" aria-live="polite">
@@ -784,6 +986,9 @@
 </section>
 
 <script src="assets/gsap.min.js"></script>
+<script src="knowledge-data.js?v=3"></script>
+<script src="faq-data.js?v=3"></script>
+<script src="browser-kb.js?v=3"></script>
 
 <script>
 /* ---------------------------------------------------------------- ambient particles + trail */
@@ -941,53 +1146,326 @@
   var say = document.getElementById('say');
   var sayBody = say.querySelector('.saybody');
 
+  /* ---- backend --------------------------------------------------------- */
+  /* Same origin works when you run `node server.js`. If you deploy the API
+     separately, put that server's address here (no trailing slash). */
+  var API_ORIGIN = '';
+  var API_PATH = '/api/chat';
+  /* Standalone engine: when browser-kb is present, retrieval + triage happen
+     in this page and the model is called directly with the user's own key. */
+  var LOCAL_KB = window.CardjiKB || null;
+  var KEY_SESSION = 'cardji.browser.key';
+  var BASE_SESSION = 'cardji.browser.base';
+  var MODEL_SESSION = 'cardji.browser.model';
+  var AI_BASE = 'https://agi.tongji.edu.cn/v1';
+  var AI_MODEL = 'DeepSeek-V4.1-Flash';
+  try { AI_BASE = sessionStorage.getItem(BASE_SESSION) || AI_BASE; } catch (e) {}
+  try { AI_MODEL = sessionStorage.getItem(MODEL_SESSION) || AI_MODEL; } catch (e) {}
+
+  /* Offline demo answers, used only if the API is unreachable. Real answers
+     come from guide.md via the configured model API. These were corrected against the guide. */
   var KB = [
     {
       k: ['limit', 'spending', 'how much can i spend'],
-      a: 'Your card is capped at ¥100 a day by default. Change it yourself in the mini-program under Card → Limits, or at the service hall with your student ID. A new limit applies at once; raising it asks for a one-time password.'
+      a: 'Each day is split into four spending periods. The default limit is RMB 60 per period; entering your consumption password is required above it. The limit cannot be changed online — use a kiosk (我的一卡通 > 下一页 > 修改消费限额) or ask the Information Office desk. [KC-012]'
     },
     {
       k: ['shower', 'virtual card', 'virtual'],
-      a: 'Yes — the virtual card in the mini-program works on the shower readers in the residence halls. Pick Shower in the app, then hold the phone against the reader to start and again to stop. Keep the balance above ¥5, or the reader closes the valve mid-shower.'
+      a: 'The NFC Virtual Campus Card works at canteens, cafés, the library, gates and similar campus locations, but showers still require the physical Campus Card. Physical and virtual cards cannot be used at the same time, and you may switch only twice a month. [KC-013, KC-014]'
     },
     {
       k: ['history', 'transaction', 'statement', 'record'],
-      a: 'Open the mini-program and tap Transactions: the last six months of top-ups and payments are listed with time, terminal and amount. For anything older, or a stamped statement, the service hall can print it with your student ID.'
+      a: 'Open the 同济大学移动门户 Mini Program, go to the Campus Card service, tap Bill, then use Filter, Month or Search. Tap Statistics for monthly spending. On the web portal, sign in and choose 我的校园卡 > 流水信息. [KC-028]'
     },
     {
       k: ['find my lost', 'found my lost', 'turned up', 'recover', 'find it again'],
-      a: 'If it turns up after you froze it, bring the card and your student ID to the service hall and staff will unfreeze it — freezing is free and reversible. If you already collected a replacement, the old card stays cancelled and cannot be reactivated.'
+      a: 'If you find the card before receiving a replacement, you can restore it online, in the Mini Program or at a service desk. If a replacement has already been issued, the original cannot be restored and is automatically deactivated. [KC-032]'
     },
     {
       k: ['get a replacement', 'replacement campus card', 'replace my card', 'new card'],
-      a: 'Freeze the old card in the mini-program, then bring your student ID to the service hall: a replacement costs ¥20, is printed while you wait, and the balance carries over. The new card is active the moment you take it.'
+      a: 'Report the card lost first, then apply at a machine marked 学生专用 or at a service desk. A replacement costs RMB 20; the remaining balance transfers automatically and the old card becomes invalid immediately. [KC-033, KC-034]'
     },
     {
       k: ['top up', 'topup', 'recharge', 'add money', 'balance', 'deposit'],
-      a: 'Top up at the card service hall on the ground floor of the library, or in the campus card mini-program. Online top-ups usually clear in under a minute; cash at the counter is instant.'
+      a: 'You can top up with Alipay (支付宝校园卡), WeChat (校园宝), or at a kiosk with a Shanghai-issued Agricultural Bank debit card. Kiosk top-ups are capped at RMB 500 and kiosks are open daily 5:30–23:00. [KC-019, KC-021, KC-022]'
     },
     {
-      k: ['lost', 'lose', 'missing', 'stolen', 'replace', 'replacement'],
-      a: 'Freeze the card in the mini-program first — that stops anyone spending it. Then bring your student ID to the service hall. A replacement is ¥20 and the balance carries over.'
+      k: ['lost', 'lose', 'missing', 'stolen'],
+      a: 'Report the card lost promptly to stop unauthorized use. Use a kiosk, the online portal, the WeChat Mini Program or a service desk. Online: 我的校园卡 > 校园卡挂失, then enter your inquiry password. Apply for a replacement as soon as possible. [KC-030]'
     },
     {
       k: ['eat', 'canteen', 'food', 'lunch', 'dinner', 'coffee'],
-      a: 'Canteens and most on-campus cafés take the card: Xueyuan Canteen, the Siping Road food hall, and the coffee bar in the library. Off-campus shops generally do not.'
+      a: 'The card works for canteen, supermarket and bakery purchases, library entry and borrowing, public computer labs, campus gates and, subject to permissions, dormitory access. [KC-003]'
     },
     {
-      k: ['hour', 'open', 'close', 'when', 'holiday'],
-      a: 'The service hall runs 08:30–17:00 Monday to Friday, and 09:00–16:00 on Saturday. It is closed on public holidays; the mini-program stays open around the clock.'
+      k: ['hour', 'open', 'close', 'kiosk'],
+      a: 'Campus card kiosks are open daily from 5:30 to 23:00. Service desks are listed for Siping, Jiading and Huxi campuses; check the latest university information before visiting. [KC-040, KC-041]'
     },
     {
       k: ['fee', 'cost', 'price', 'charge'],
-      a: 'There is no annual fee. A replacement card is ¥20, and the deposit for a temporary card is refunded when you return it.'
+      a: 'The first student card is free. A replacement for loss or damage costs RMB 20. [KC-040]'
     },
     {
       k: ['where', 'location', 'find', 'hall'],
-      a: 'The card service hall sits on the ground floor of the library, just off the main axis of the Siping Road campus — the domed pavilion stands directly south of it.'
+      a: 'Service desks are listed at Siping Campus (first floor, General Affairs Hall), Jiading Campus (first floor, General Affairs Hall, Building F), and Huxi Campus (Room 225, Administration Building). Locations may change — check the latest notice. [KC-040]'
     }
   ];
-  var FALLBACK = 'I can\u2019t answer that from the sample set yet — the campus-card knowledge base and the language model are not connected in this build. Try spending limits, transaction history or lost cards to see how an answer will appear.';
+  var FALLBACK = 'I couldn\u2019t reach the answer service right now, and this question is outside the offline demo set. Please call 65989006 for assistance.';
+
+  function localAnswer(q) {
+    var s = q.toLowerCase();
+    for (var i = 0; i < KB.length; i++) {
+      for (var j = 0; j < KB[i].k.length; j++) {
+        if (s.indexOf(KB[i].k[j]) > -1) return { text: KB[i].a, hit: true };
+      }
+    }
+    return { text: FALLBACK, hit: false };
+  }
+
+  /* Session state. The full conversation lives in SQLite on the server;
+     the client sends only { sessionId, question }. */
+  var currentSessionId = null;
+  var lastHistoryTurns = 0;
+  var LAST_SESSION_KEY = 'cardji.lastSessionId';
+
+  /* ---- local engine --------------------------------------------------
+     Retrieval + three-tier triage run in this page via browser-kb.js.
+     HIGH  -> verbatim guide answer + structured step cards (no model call)
+     LOW   -> candidate questions, no model call
+     MED   -> retrieval context -> campus model, streamed; falls back to a
+              local answer when no key / network fails. */
+  function sessionKey() {
+    try { return (sessionStorage.getItem(KEY_SESSION) || '').trim(); } catch (e) { return ''; }
+  }
+  function localMeta(ids, tier, answer) {
+    var sections = LOCAL_KB ? LOCAL_KB.sectionsForCardIds(ids) : [];
+    var groups = LOCAL_KB ? LOCAL_KB.imageGroupsForSections(sections) : [];
+    var notes = [];
+    sections.forEach(function (s) {
+      (s.notes || []).forEach(function (n) { notes.push(n); });
+      (s.cautions || []).forEach(function (n) { notes.push(n); });
+      (s.steps || []).forEach(function (st) {
+        (st.notes || []).forEach(function (n) { notes.push(n); });
+      });
+    });
+    return {
+      answer: answer, cards: ids, tier: tier,
+      verbatim: tier === 'high',
+      images: [], imageGroups: groups, notes: notes, sections: sections,
+      historyTurns: lastHistoryTurns, usage: null
+    };
+  }
+
+  async function askBackend(q, onDelta, signal) {
+    /* Backend still available and no local KB -> use it (back-compat). */
+    if (!LOCAL_KB) {
+      var res = await fetch(API_ORIGIN + API_PATH, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: currentSessionId, question: q }), signal: signal
+      });
+      var ctype = res.headers.get('content-type') || '';
+      if (!res.ok || ctype.indexOf('text/event-stream') === -1) {
+        var payload; try { payload = await res.json(); } catch (e) { payload = { message: 'HTTP ' + res.status }; }
+        return { ok: false, status: res.status, data: payload };
+      }
+      var reader = res.body.getReader(), decoder = new TextDecoder('utf-8'), buffer = '', meta = null, streamError = null;
+      function handleBlock(block) {
+        var event = 'message', dataLines = [];
+        block.split('\n').forEach(function (line) {
+          if (line.indexOf('event:') === 0) event = line.slice(6).trim();
+          else if (line.indexOf('data:') === 0) dataLines.push(line.slice(5).trim());
+        });
+        if (!dataLines.length) return;
+        var parsed; try { parsed = JSON.parse(dataLines.join('\n')); } catch (e) { return; }
+        if (event === 'delta' && parsed.text) onDelta(parsed.text);
+        else if (event === 'meta') meta = parsed;
+        else if (event === 'error') streamError = parsed;
+      }
+      while (true) {
+        var chunk = await reader.read(); if (chunk.done) break;
+        buffer += decoder.decode(chunk.value, { stream: true });
+        var idx; while ((idx = buffer.indexOf('\n\n')) >= 0) { handleBlock(buffer.slice(0, idx)); buffer = buffer.slice(idx + 2); }
+      }
+      if (buffer.trim()) handleBlock(buffer);
+      if (streamError) return { ok: false, status: 200, data: streamError };
+      return { ok: true, status: 200, data: meta || { answer: '' } };
+    }
+
+    /* ---- triage in the browser ---- */
+    var rel = LOCAL_KB.classifyRelevance(q);
+
+    /* UG-QAS safety + labeled FAQ (问题预测分类.docx):
+       - Personal-data / real-time-status / do-it-for-me questions are LOW
+         even when they match a guide topic, UNLESS phrased as "how do I ..."
+         (a request for the method, which the guide CAN answer).
+       - A close match to a human-labeled LOW question also forces LOW. */
+    var faqHit = LOCAL_KB.faqMatch ? LOCAL_KB.faqMatch(q, 0.45) : null;
+    var methodQ = LOCAL_KB.isMethodQuestion ? LOCAL_KB.isMethodQuestion(q) : /^(how|where|what can)/i.test(q.trim());
+    var safety = LOCAL_KB.safetyLow ? LOCAL_KB.safetyLow(q) : false;
+    var dormFault = LOCAL_KB.dormAccessFault ? LOCAL_KB.dormAccessFault(q) : false;
+    if (dormFault && !methodQ) {
+      /* Personal dorm-access fault: guide cannot diagnose it (hard safety). */
+      rel = { tier: 'low', score: 0, cards: [], safety: true, faq: faqHit };
+    } else if (faqHit) {
+      /* Human-labeled match is authoritative (101/101 on the labeled bank).
+         Use the annotated correct guide cards (faqCards) when present so the
+         answer follows the intended section instead of keyword-matched cards;
+         forced=true stops expandIntentGroups from drifting to other methods. */
+      var useCards = (faqHit.faqCards && faqHit.faqCards.length) ? faqHit.faqCards : rel.cards;
+      rel = { tier: faqHit.level, score: faqHit.score, cards: useCards,
+              forced: true, faq: faqHit, safety: faqHit.level === 'low' };
+    } else if (safety && !methodQ) {
+      /* No labeled match: personal-data / status / do-it-for-me still => LOW. */
+      rel = { tier: 'low', score: 0, cards: [], safety: true };
+    }
+
+    /* Follow-up inheritance: a short "how ?" / "tell me more" that clearly
+       refers to the previous topic is upgraded to HIGH using the cited cards,
+       so the exact guide steps are shown instead of a generic low-tier reply. */
+    if (rel.tier === 'low' && !rel.safety && LOCAL_KB.relatedToHistory) {
+      var histCards = [];
+      try {
+        var sess0 = findSession(currentSessionId);
+        if (sess0 && sess0.messages) histCards = LOCAL_KB.cardsFromHistory(sess0.messages);
+        if (!histCards.length) {
+          var hm = JSON.parse(sessionStorage.getItem('cardji.browser.history') || '[]');
+          histCards = LOCAL_KB.cardsFromHistory(hm);
+        }
+      } catch (e) {}
+      if (LOCAL_KB.relatedToHistory(q, histCards)) {
+        rel = { tier: 'high', score: 1, cards: histCards.slice(0, 6), inherited: true };
+      }
+    }
+
+    if (rel.tier === 'high') {
+      var ids = LOCAL_KB.expandIntentGroups(rel.cards, q);
+      var cards = ids.map(function (id) { return LOCAL_KB.cardById(id); }).filter(Boolean);
+      /* Conversational lead-in that acknowledges the question, then a short
+         method list. Full original steps live in the cards below - avoid
+         dumping whole paragraphs here. */
+      var text;
+      if (rel.inherited) {
+        text = 'Here are the full steps — open a method below to see them.';
+      } else if (rel.faq && /不支持|not supported/i.test(rel.faq.rationale || '')) {
+        /* Labeled FAQ whose rationale is a negative capability statement:
+           surface the card's own wording directly (e.g. virtual card cannot
+           be used for showers) instead of generic method options. */
+        text = (LOCAL_KB.leadIn ? LOCAL_KB.leadIn(q) : '') + '\n\n' + (cards[0] ? cards[0].answer : '');
+      } else {
+        var lead = LOCAL_KB.leadIn ? LOCAL_KB.leadIn(q) : '';
+        var secs0 = LOCAL_KB.sectionsForCardIds(ids);
+        /* Only real step-based sections are "methods" to list. Concept sections
+           (card functions/types) have no steps - show the card's own answer. */
+        var hasSteps = secs0.some(function (s) { return s.steps && s.steps.length; });
+        var methods = hasSteps && LOCAL_KB.friendlyMethods ? LOCAL_KB.friendlyMethods(secs0) : [];
+        if (methods.length > 1) {
+          text = lead + '\n\nOptions: ' + methods.join(', ') + '.';
+        } else if (methods.length === 1) {
+          text = lead + ' Open the method below for the exact steps.';
+        } else {
+          text = lead + '\n\n' + (cards[0] ? cards[0].answer : '');
+        }
+      }
+      text += '\n\n[Source: ' + ids.join(', ') + ']';
+      /* feed the typing animation in chunks (onDelta receives DELTAS) */
+      var pos = 0;
+      while (pos < text.length) {
+        var next = Math.min(text.length, pos + 18);
+        onDelta(text.slice(pos, next));
+        pos = next;
+        await new Promise(function (r) { setTimeout(r, 6); });
+      }
+      return { ok: true, status: 200, data: localMeta(ids, 'high', text) };
+    }
+
+    if (rel.tier === 'low') {
+      var isEscalation = !!rel.safety;
+      var custom = rel.faq && rel.faq.customAnswer;
+      var lowText = custom
+        ? custom
+        : isEscalation
+          ? 'I\u2019m sorry, but this issue is not covered in the Campus Card User Guide. Please call the service hotline at 65989006 for further assistance. The staff will be able to provide you with more specific support.'
+          : 'I don\u2019t have a close match in the guide. Here are some things I can help with.\n\nIf none of these fit, please call 65989006 for assistance.';
+      /* stream the low answer too, so it types in like every other reply */
+      var lp = 0;
+      while (lp < lowText.length) {
+        var ln = Math.min(lowText.length, lp + 18);
+        onDelta(lowText.slice(lp, ln)); lp = ln;
+        await new Promise(function (r) { setTimeout(r, 6); });
+      }
+      var d = localMeta([], 'low', lowText);
+      if (!isEscalation && !custom) {
+        var ranked = LOCAL_KB.CARDS.map(function (c) { return { id: c.id, s: LOCAL_KB.scoreQuestion(q, c) }; })
+          .sort(function (a, b) { return b.s - a.s; }).slice(0, 3).map(function (x) { return x.id; });
+        d.suggestions = LOCAL_KB.suggestionsFor(ranked, 5);
+      }
+      return { ok: true, status: 200, data: d };
+    }
+
+    /* medium: try the model with retrieval context, else degrade locally */
+    var mids = LOCAL_KB.expandIntentGroups(rel.cards, q);
+    var context = LOCAL_KB.contextForCards(mids);
+    /* Degraded local answer: use ONLY the single best-matching card. Joining
+       every candidate produces a wall of unrelated text (e.g. mixing login,
+       virtual card, dorm utilities and lost-card steps). */
+    var topCard = mids.length ? LOCAL_KB.cardById(mids[0]) : null;
+    var localText = topCard ? topCard.answer : '';
+    var degraded = localMeta(mids, 'medium', localText);
+    degraded.degraded = true;
+    var key = sessionKey();
+    if (!key) {
+      var medCustom = rel.faq && rel.faq.customAnswer;
+      var t = medCustom
+        ? (rel.faq.customOnly ? medCustom : medCustom + '\n\n' + localText)
+        : '(Local guide — add a campus AI key for composed answers)\n\n' + localText;
+      onDelta(t);
+      degraded.answer = t;
+      return { ok: true, status: 200, data: degraded };
+    }
+    var hist = [];
+    try { hist = JSON.parse(sessionStorage.getItem('cardji.browser.history') || '[]'); } catch (e) {}
+    var messages = [{ role: 'system',
+      content: 'You are CardJi, a campus-card assistant for international students at Tongji University. Answer ONLY from the guide cards below. Keep exact amounts, limits, Chinese UI labels and phone numbers. If the answer is not in the cards, say: "I don\u2019t have that in the Tongji campus-card guide. Please call 65989006 for assistance." Answer in English, concise and practical.\n\nGUIDE CARDS:\n' + context }];
+    hist.slice(-8).forEach(function (m) { messages.push({ role: m.role, content: m.content }); });
+    if (!messages.length || messages[messages.length - 1].role !== 'user' || messages[messages.length - 1].content !== q) {
+      messages.push({ role: 'user', content: q });
+    }
+    var full = '';
+    try {
+      var r2 = await fetch(AI_BASE.replace(/\/$/, '') + '/chat/completions', {
+        method: 'POST', signal: signal,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+        body: JSON.stringify({ model: AI_MODEL, messages: messages, temperature: 0.2, max_tokens: 800, stream: true })
+      });
+      if (!r2.ok) throw new Error('HTTP ' + r2.status);
+      var rd = r2.body.getReader(), dec = new TextDecoder('utf-8'), buf = '';
+      while (true) {
+        var ch = await rd.read(); if (ch.done) break;
+        buf += dec.decode(ch.value, { stream: true });
+        var ni;
+        while ((ni = buf.indexOf('\n\n')) >= 0) {
+          var blk = buf.slice(0, ni); buf = buf.slice(ni + 2);
+          var dl = blk.split('\n').find(function (l) { return l.indexOf('data:') === 0; });
+          if (!dl) continue;
+          var pl = dl.slice(5).trim(); if (!pl || pl === '[DONE]') continue;
+          var j; try { j = JSON.parse(pl); } catch (e) { continue; }
+          var choice = j.choices && j.choices[0], delta = choice && (choice.delta || choice.message);
+          if (delta && typeof delta.content === 'string' && delta.content) { full += delta.content; onDelta(delta.content); }
+        }
+      }
+      if (!full) throw new Error('Empty answer');
+      var md = localMeta(mids, 'medium', full);
+      md.degraded = false;
+      return { ok: true, status: 200, data: md };
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw err;
+      var ft = '(Local fallback — network or key issue) ' + localText;
+      onDelta(ft);
+      degraded.answer = ft;
+      degraded.degradedReason = (err && err.message) || 'unavailable';
+      return { ok: true, status: 200, data: degraded };
+    }
+  }
 
   /* Speech-bubble lines follow the conversation state. */
   var SAY = {
@@ -1065,12 +1543,219 @@
     m.appendChild(el('p', null, text));
     log.appendChild(m); revealMsg(m); scroll();
   }
-  function addBot(text, label) {
+  function escHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  /* Minimal, safe markdown: escape first, then restore links / bold / code / breaks. */
+  function renderRich(text) {
+    var s = escHtml(text);
+    s = s.replace(/\b(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+    s = s.replace(/\n/g, '<br>');
+    return s;
+  }
+  function openLightbox(src) {
+    var box = document.getElementById('figLightbox');
+    if (!box) {
+      box = el('div', 'fig-lightbox');
+      box.id = 'figLightbox';
+      box.appendChild(el('img'));
+      document.body.appendChild(box);
+      box.addEventListener('click', function () { box.classList.remove('on'); });
+    }
+    box.querySelector('img').src = src;
+    box.classList.add('on');
+  }
+  function addBot(text, label, imageGroups, flatImages, notes, sections) {
     var m = el('div', 'msg');
     m.appendChild(el('span', 'who name', 'CardJi'));
-    m.appendChild(el('p', null, text));
-    if (label) m.appendChild(el('span', 'note-tag', label));
+    var p = el('p');
+    p.innerHTML = renderRich(text);
+    m.appendChild(p);
+    appendExtras(m, label, imageGroups, flatImages, notes, sections);
     log.appendChild(m); revealMsg(m); scroll();
+  }
+
+  /* Render a strip of step images (click to zoom). */
+  function renderImages(parent, urls, alt) {
+    if (!urls || !urls.length) return;
+    var figs = el('div', 'guide-figs');
+    urls.forEach(function (src, idx) {
+      var cell = el('div', 'fig-cell');
+      var img = el('img');
+      img.alt = (alt || 'Step') + ' ' + (idx + 1);
+      /* Eager loading: inside collapsible panels lazy images often stay blank
+         because the browser never triggers them. These JPEGs are small. */
+      img.loading = 'eager';
+      img.decoding = 'async';
+      img.dataset.src = src;
+      img.addEventListener('error', function handler() {
+        img.removeEventListener('error', handler);
+        /* one retry, then show a small placeholder instead of a broken icon */
+        if (img.dataset.retried) {
+          img.style.display = 'none';
+          var ph = el('span', 'fig-missing'); ph.textContent = 'Image unavailable';
+          cell.insertBefore(ph, cap);
+        } else {
+          img.dataset.retried = '1';
+          img.src = src + (src.indexOf('?') >= 0 ? '&' : '?') + 'r=1';
+        }
+      });
+      img.src = src;
+      img.addEventListener('click', function () { openLightbox(src); });
+      var cap = el('span', 'fig-cap');
+      cap.textContent = String(idx + 1);
+      cell.appendChild(img); cell.appendChild(cap);
+      figs.appendChild(cell);
+    });
+    parent.appendChild(figs);
+  }
+  /* Render Note/Caution items as styled callouts. */
+  function renderCallouts(parent, items) {
+    if (!items || !items.length) return;
+    var box = el('div', 'callouts');
+    items.forEach(function (item) {
+      var str = typeof item === 'string' ? item : (item.text || '');
+      var km = str.match(/^(Note|Caution|Important|Warning)\s*:\s*([\s\S]*)$/i);
+      var kind = (typeof item !== 'string' && item.kind) || (km ? km[1].toLowerCase() : 'note');
+      var body = km ? km[2] : str;
+      var c = el('div', 'callout ' + (kind === 'caution' || kind === 'warning' || kind === 'important' ? 'caution' : 'note'));
+      var k = el('span', 'callout-k');
+      k.textContent = kind === 'caution' ? 'Caution' : (kind === 'important' ? 'Important' : (kind === 'warning' ? 'Warning' : 'Note'));
+      c.appendChild(k);
+      var txt = el('span');
+      txt.innerHTML = renderRich(body);
+      c.appendChild(txt);
+      box.appendChild(c);
+      if (typeof item !== 'string' && item.images && item.images.length) renderImages(c, item.images, 'Callout');
+    });
+    parent.appendChild(box);
+  }
+  /* Friendly method name from a section title, e.g.
+     "Recharge via Alipay" -> "Alipay", "Using a Kiosk" -> "Kiosk". */
+  function methodName(sec) {
+    var t = sec.title || '';
+    var m = t.match(/^(?:Recharge|Pay|Add|Change|Set|Report|Restore|Get|Close|Check|View|Access|Remove|Adjust|Understand|Complete)\s+(?:via|through|in|at|your|the|or|an?|with)?\s*(.+)$/i);
+    if (m && m[1]) t = m[1];
+    t = t.replace(/^(Using|Through|At)\s+/i, '')
+      .replace(/^(an?|the)\s+/i, '')
+      .replace(/On-Campus\s+/i, '')
+      .replace(/\s+(Campus Card|Your Campus Card|Card)$/i, '');
+    /* Title-case the short method label. */
+    t = t.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+    return t || sec.title || ('Method ' + sec.num);
+  }
+  /* Render one guide section as a COLLAPSIBLE method card. No § numbers,
+     no document intro / result / troubleshooting - just the steps with their
+     images and notes. First card open, others collapsed. */
+  function renderSection(parent, sec, defaultOpen) {
+    var wrap = el('div', 'guide-section');
+    var head = el('div', 'guide-method-head');
+    var arrow = el('span', 'guide-arrow');
+    arrow.textContent = defaultOpen ? '▾' : '▸';
+    head.appendChild(arrow);
+    head.appendChild(document.createTextNode(methodName(sec)));
+    var count = (sec.steps || []).length;
+    var tblCount = (sec.tables || []).length;
+    var hc = el('span', 'guide-method-count');
+    if (count) hc.textContent = count + (count === 1 ? ' step' : ' steps');
+    else if (tblCount) hc.textContent = 'info';
+    if (count || tblCount) head.appendChild(hc);
+    var body = el('div', 'guide-method-body');
+    if (!defaultOpen) body.style.display = 'none';
+    head.addEventListener('click', function () {
+      var open = body.style.display !== 'none';
+      body.style.display = open ? 'none' : '';
+      arrow.textContent = open ? '▸' : '▾';
+      /* Images inside a display:none container are NOT fetched by browsers,
+         even with loading=eager. On expand, force each image to load by
+         re-assigning src from data-src (idempotent). */
+      if (!open) {
+        Array.prototype.forEach.call(body.querySelectorAll('img[data-src]'), function (im) {
+          if (im.src !== im.dataset.src) im.src = im.dataset.src;
+          else if (!(im.complete && im.naturalWidth > 0)) im.src = im.dataset.src + (im.dataset.src.indexOf('?') >= 0 ? '&' : '?') + 'e=1';
+        });
+      }
+    });
+    wrap.appendChild(head);
+
+    /* Intro prose (may hold addresses/phones for text-only sections). */
+    (sec.intro || []).forEach(function (line) {
+      if (/^Table\s+\d/i.test(line)) return;  // table caption is redundant with the rendered table
+      var p = el('div', 'guide-intro');
+      p.innerHTML = renderRich(line);
+      body.appendChild(p);
+    });
+    /* Structured tables (e.g. Campus / Office / Phone, fee table). */
+    (sec.tables || []).forEach(function (rows) {
+      if (!rows || rows.length < 2) return;
+      var tbl = el('table', 'guide-table');
+      var thead = el('thead');
+      var hr = el('tr');
+      rows[0].forEach(function (cell) { var th = el('th'); th.innerHTML = renderRich(cell); hr.appendChild(th); });
+      thead.appendChild(hr); tbl.appendChild(thead);
+      var tbody = el('tbody');
+      rows.slice(1).forEach(function (row) {
+        var tr = el('tr');
+        row.forEach(function (cell) { var td = el('td'); td.innerHTML = renderRich(cell); tr.appendChild(td); });
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(tbody);
+      body.appendChild(tbl);
+    });
+    if (sec.cautions && sec.cautions.length) renderCallouts(body, sec.cautions);
+    if (sec.steps && sec.steps.length) {
+      var ol = el('ol', 'guide-steps');
+      /* Re-number sequentially so a source-docx numbering glitch (e.g. steps
+         starting at 2) never shows 2,3 instead of 1,2. */
+      sec.steps.forEach(function (st, si) {
+        var li = el('li', 'guide-step');
+        li.setAttribute('data-n', si + 1);
+        var txt = el('span');
+        txt.innerHTML = renderRich(st.text);
+        li.appendChild(txt);
+        if (st.substeps && st.substeps.length) {
+          var sub = el('ul', 'guide-substeps');
+          st.substeps.forEach(function (s) { var sli = el('li'); sli.innerHTML = renderRich(s); sub.appendChild(sli); });
+          li.appendChild(sub);
+        }
+        renderCallouts(li, st.notes);
+        renderImages(li, st.images, 'Step ' + st.n);
+        ol.appendChild(li);
+      });
+      body.appendChild(ol);
+    }
+    wrap.appendChild(body);
+    parent.appendChild(wrap);
+  }
+  /* Append structured sections when available (the complete guide content),
+     otherwise fall back to flat notes + image groups. */
+  function appendExtras(m, label, imageGroups, flatImages, notes, sections) {
+    if (sections && sections.length) {
+      sections.forEach(function (sec, idx) { renderSection(m, sec, idx === 0); });
+    } else {
+      renderCallouts(m, notes);
+      var groups = [];
+      if (imageGroups && imageGroups.length) {
+        groups = imageGroups.map(function (g) {
+          return { channel: g.channel || 'Guide steps', images: g.images || [] };
+        }).filter(function (g) { return g.images.length; });
+      } else if (flatImages && flatImages.length) {
+        groups = [{ channel: 'Guide steps', images: flatImages }];
+      }
+      groups.forEach(function (g) {
+        var wrap = el('div', 'fig-group');
+        var head = el('div', 'fig-group-head');
+        head.textContent = g.channel + ' · ' + g.images.length + (g.images.length === 1 ? ' step' : ' steps');
+        wrap.appendChild(head);
+        renderImages(wrap, g.images, g.channel);
+        m.appendChild(wrap);
+      });
+    }
+    if (label) m.appendChild(el('span', 'note-tag', label));
+    scroll();
   }
   function thinking() {
     var m = el('div', 'msg');
@@ -1081,15 +1766,79 @@
     log.appendChild(m); scroll();
     return m;
   }
+  /* Create an empty bot bubble with a blinking caret; returns an updater.
+     `update(text)` re-renders the accumulated text and keeps the caret at the end. */
+  function createStreamBubble() {
+    var m = el('div', 'msg');
+    m.appendChild(el('span', 'who name', 'CardJi'));
+    var p = el('p');
+    var body = el('span');
+    var caret = el('span', 'stream-cursor');
+    p.appendChild(body); p.appendChild(caret);
+    m.appendChild(p);
+    log.appendChild(m); revealMsg(m); scroll();
+    return {
+      node: m,
+      p: p,
+      update: function (text) { body.innerHTML = renderRich(text); scroll(); },
+      finish: function () { if (caret && caret.parentNode) caret.parentNode.removeChild(caret); }
+    };
+  }
 
-  function answer(q) {
-    var s = q.toLowerCase();
-    for (var i = 0; i < KB.length; i++) {
-      for (var j = 0; j < KB[i].k.length; j++) {
-        if (s.indexOf(KB[i].k[j]) > -1) return { text: KB[i].a, hit: true };
+  async function answer(q, onDelta, signal) {
+    var accumulated = '';
+    try {
+      var res = await askBackend(q, function (chunk) {
+        accumulated += chunk;
+        if (onDelta) onDelta(accumulated);
+      }, signal);
+      if (!res.ok) {
+        var msg = (res.data && res.data.message) || ('HTTP ' + res.status);
+        throw new Error(msg);
       }
+      var text = accumulated || res.data.answer || '';
+      if (!text) throw new Error('Empty answer from API');
+      lastHistoryTurns = res.data.historyTurns || lastHistoryTurns;
+      var cards = res.data.cards || [];
+      var tier = res.data.tier;
+      var engine = res.data.verbatim ? 'Guide original · exact match'
+        : (res.data.mock ? 'Preview mode'
+        : (res.data.degraded ? 'Local guide · offline'
+        : (tier === 'medium' ? 'Guide based' : (tier === 'low' ? 'Guide assisted' : 'Tongji AI'))));
+      var mem = ' · memory ' + (res.data.historyTurns || lastHistoryTurns) + ' turns';
+      if (res.data.trimmed) mem += ' (older turns trimmed)';
+      var base = cards.length ? engine + ' · ' + cards.join(', ') : engine + ' · Tongji guide';
+      return {
+        text: text,
+        hit: true,
+        live: true,
+        stopped: false,
+        label: base + mem,
+        images: res.data.images || [],
+        imageGroups: res.data.imageGroups || [],
+        notes: res.data.notes || [],
+        sections: res.data.sections || [],
+        suggestions: res.data.suggestions || [],
+        cards: cards
+      };
+    } catch (e) {
+      /* User pressed Stop: keep whatever text already streamed and mark it as
+         stopped. The backend persists the same partial answer to SQLite. */
+      if (e && e.name === 'AbortError') {
+        var partial = accumulated || '(stopped before any text was received)';
+        return {
+          text: partial, hit: true, live: false, stopped: true,
+          label: '已停止 · Stopped by you',
+          images: [], imageGroups: [], notes: [], sections: []
+        };
+      }
+      var r = localAnswer(q);
+      r.live = false;
+      r.stopped = false;
+      var reason = (e && e.message) ? e.message : 'backend unavailable';
+      r.label = r.hit ? ('Offline demo · ' + reason.slice(0, 46)) : 'Backend unavailable';
+      return r;
     }
-    return { text: FALLBACK, hit: false };
   }
 
   function dropStarter() {
@@ -1100,35 +1849,182 @@
     else node.remove();
   }
 
+  /* ---- send/stop button + regenerate helpers ---- */
+  var sendBtn = document.querySelector('.send');
+  var SEND_ICON = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h12M11 6.5 16.5 12 11 17.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var STOP_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>';
+  var activeController = null;   // AbortController for the in-flight request
+
+  function setSendMode(mode) {
+    if (!sendBtn) return;
+    if (mode === 'stop') {
+      sendBtn.classList.add('is-stop');
+      sendBtn.innerHTML = STOP_ICON;
+      sendBtn.setAttribute('aria-label', 'Stop generating');
+      sendBtn.setAttribute('title', 'Stop generating');
+      sendBtn.type = 'button';
+    } else {
+      sendBtn.classList.remove('is-stop');
+      sendBtn.innerHTML = SEND_ICON;
+      sendBtn.setAttribute('aria-label', 'Send question');
+      sendBtn.setAttribute('title', '');
+      sendBtn.type = 'submit';
+    }
+  }
+
+  /* Stop the request. The partial text already streamed is finalized by the
+     AbortError branch in answer(); this just triggers the abort. */
+  function stopGeneration() {
+    if (activeController) activeController.abort();
+  }
+
+  /* Candidate questions for a low-match answer. */
+  function appendSuggestions(node, list) {
+    var box = el('div', 'sugg-list');
+    list.forEach(function (s) {
+      var b = el('button', null, s);
+      b.type = 'button';
+      b.addEventListener('click', function () { send(s); });
+      box.appendChild(b);
+    });
+    node.appendChild(box);
+    scroll();
+  }
+
+  /* Remove the regenerate button from any earlier bot reply, then attach one
+     to the latest bot message. Clicking it deletes that exchange and re-asks. */
+  function showRegenerate(node, question) {
+    var old = log.querySelectorAll('.msg-actions');
+    for (var i = 0; i < old.length; i++) old[i].remove();
+    if (!node) return;
+    var actions = el('div', 'msg-actions');
+    var btn = el('button', 'regen-btn');
+    btn.type = 'button';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>重新生成';
+    btn.setAttribute('aria-label', 'Regenerate answer');
+    btn.addEventListener('click', function () { regenerate(question); });
+    actions.appendChild(btn);
+    node.appendChild(actions);
+    scroll();
+  }
+
+  /* Regenerate: the server deletes the last user+assistant pair from SQLite
+     and returns the question; we drop the two DOM bubbles and ask again. */
+  function regenerate(question) {
+    if (busy) return;
+    fetch(API_ORIGIN + '/api/sessions/' + encodeURIComponent(currentSessionId) + '/regenerate', {
+      method: 'POST'
+    }).then(function (r) { return r.json(); }).then(function (data) {
+      var q = data.question || question;
+      /* Remove the last bot bubble and the last user bubble from the DOM. */
+      var msgs = log.querySelectorAll('.msg');
+      for (var i = msgs.length - 1; i >= 0; i--) {
+        if (msgs[i].classList.contains('me')) { msgs[i].remove(); break; }
+      }
+      var botNodes = log.querySelectorAll('.msg:not(.me)');
+      if (botNodes.length) botNodes[botNodes.length - 1].remove();
+      send(q);
+    }).catch(function () {
+      /* If the API failed, fall back to re-asking with what we have. */
+      send(question);
+    });
+  }
+
+  /* Mark a stopped reply's label with the "已停止" style. */
+  function markStopped(node) {
+    if (!node) return;
+    var tag = node.querySelector('.note-tag');
+    if (tag) tag.classList.add('is-stopped');
+  }
+
   var busy = false;
   var greetTimer;
-  function send(text) {
+  async function send(text) {
     if (busy || !text.trim()) return;
     busy = true;
+    activeController = new AbortController();
+    setSendMode('stop');
     clearTimeout(greetTimer);
     dropStarter();
-    addMe(text.trim());
+    var q = text.trim();
+    /* The user turn is persisted by the backend; here we only render it. */
+    addMe(q);
+    input.value = '';
     setMood('idle');
     setState('thinking');
     speak(SAY.think, 4200);
     var t = thinking();
-    setTimeout(function () {
-      t.remove();
-      var r = answer(text);
-      addBot(r.text, r.hit ? 'Sample answer · not from a live model' : 'Front-end demo · backend pending');
-      busy = false;
-      setState('responding', 1600);
-      setMood(r.hit ? 'idle' : 'sad');
-      nod();
-      speak(r.hit ? SAY.hit : SAY.miss, 5200);
-      input.focus();
-    }, 700 + Math.random() * 500);
-    input.value = '';
+    var stream = null;
+    var started = Date.now();
+    var r = await answer(q, function (accumulated) {
+      /* First chunk: swap the "thinking" dots for a live streaming bubble. */
+      if (!stream) {
+        if (t && t.parentNode) t.remove();
+        stream = createStreamBubble();
+      }
+      stream.update(accumulated);
+    }, activeController.signal);
+    var wait = Math.max(0, 250 - (Date.now() - started));
+    if (wait) await new Promise(function (resolve) { setTimeout(resolve, wait); });
+
+    var finalNode;
+    if (stream) {
+      stream.finish();
+      stream.update(r.text);
+      appendExtras(stream.node, r.label, r.imageGroups, r.images, r.notes, r.sections);
+      finalNode = stream.node;
+    } else {
+      if (t && t.parentNode) t.remove();
+      addBot(r.text, r.label, r.imageGroups, r.images, r.notes, r.sections);
+      var all = log.querySelectorAll('.msg:not(.me)');
+      finalNode = all.length ? all[all.length - 1] : null;
+    }
+    if (r.stopped) markStopped(finalNode);
+    if (r.suggestions && r.suggestions.length && finalNode) appendSuggestions(finalNode, r.suggestions);
+    showRegenerate(finalNode, q);
+    /* persist this turn in the current session (sessionStorage; tab-scoped) */
+    try {
+      var h = JSON.parse(sessionStorage.getItem('cardji.browser.history') || '[]');
+      h.push({ role: 'user', content: q }, { role: 'assistant', content: r.text });
+      if (h.length > 40) h = h.slice(-40);
+      sessionStorage.setItem('cardji.browser.history', JSON.stringify(h));
+      lastHistoryTurns = h.length;
+      /* also store full messages (with meta) for the conversations drawer */
+      var sess = findSession(currentSessionId);
+      if (sess) {
+        sess.messages = sess.messages || [];
+        sess.messages.push(
+          { role: 'user', content: q, meta: null },
+          { role: 'assistant', content: r.text, meta: {
+              cards: r.cards, tier: (r.sections ? 'medium' : undefined),
+              verbatim: (String(r.label).indexOf('exact match') > -1),
+              degraded: (String(r.label).indexOf('offline') > -1),
+              stopped: !!r.stopped, suggestions: r.suggestions || [],
+              imageGroups: r.imageGroups || [], images: r.images || [],
+              notes: r.notes || [], sections: r.sections || [], historyTurns: h.length } });
+        sess.updated_at = Date.now();
+        writeSessions(readSessions().map(function (x) { return x.id === sess.id ? sess : x; }));
+      }
+    } catch (e) {}
+
+    activeController = null;
+    busy = false;
+    setSendMode('send');
+    setState('responding', 1600);
+    setMood(r.live || r.hit ? 'idle' : 'sad');
+    nod();
+    speak(r.stopped ? 'Stopped. You can regenerate this answer.' : (r.live ? SAY.hit : (r.hit ? SAY.hit : SAY.miss)), 5200);
+    input.focus();
   }
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
+    if (busy) { stopGeneration(); return; }
     send(input.value);
+  });
+  /* While streaming the button is type=button, so add an explicit stop click. */
+  if (sendBtn) sendBtn.addEventListener('click', function () {
+    if (busy) stopGeneration();
   });
   log.addEventListener('click', function (e) {
     var b = e.target.closest('[data-q]');
@@ -1139,25 +2035,210 @@
   if (jump) jump.addEventListener('click', function () { input.focus(); });
   document.getElementById('reset').addEventListener('click', function () {
     if (busy) return;
+    createNewSession();
+  });
+
+  /* ------------------------------------------------------------------ *
+   * Session management (SQLite-backed). The chat log is a projection of
+   * the current session's messages; switching sessions re-renders it.
+   * ------------------------------------------------------------------ */
+  var sessionDrawer = document.getElementById('sessionsDrawer');
+  var sessionList = document.getElementById('sdList');
+  var sessionsBtn = document.getElementById('sessionsBtn');
+
+  /* ---- session storage (local, cleared when the tab closes) ---------- *
+   * Same drawer UI as before, but sessions/messages live in sessionStorage
+   * so the page works with no backend at all (e.g. on GitHub Pages). */
+  var SESS_KEY = 'cardji.browser.sessions';
+  function readSessions() {
+    try { return JSON.parse(sessionStorage.getItem(SESS_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function writeSessions(list) {
+    try { sessionStorage.setItem(SESS_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function findSession(id) {
+    var list = readSessions();
+    return list.find(function (x) { return x.id === id; }) || null;
+  }
+  function persistCurrentHistory(messages) {
+    var list = readSessions();
+    var s = list.find(function (x) { return x.id === currentSessionId; });
+    if (s) { s.messages = messages || s.messages; s.updated_at = Date.now(); writeSessions(list); }
+  }
+  function api(path, opts) {
+    /* Local no-op shim kept so older call sites don't throw. */
+    return Promise.resolve({ ok: false, data: {} });
+  }
+  function labelFromMeta(meta) {
+    meta = meta || {};
+    var cards = meta.cards || [], tier = meta.tier;
+    var engine = meta.verbatim ? 'Guide original · exact match'
+      : (meta.degraded ? 'Local guide · offline'
+      : (tier === 'medium' ? 'Guide based' : (tier === 'low' ? 'Guide assisted' : 'Tongji AI')));
+    var base = cards.length ? engine + ' · ' + cards.join(', ') : engine + ' · Tongji guide';
+    return base + ' · memory ' + (meta.historyTurns || 0) + ' turns';
+  }
+  function renderMessages(messages) {
+    log.innerHTML = '';
+    (messages || []).forEach(function (m) {
+      if (m.role === 'user') { addMe(m.content); return; }
+      var meta = m.meta || {};
+      addBot(m.content,
+        meta.stopped ? '已停止 · Stopped by you' : labelFromMeta(meta),
+        meta.imageGroups || [], meta.images || [], meta.notes || [], meta.sections || []);
+      var bnodes = log.querySelectorAll('.msg:not(.me)');
+      var node = bnodes.length ? bnodes[bnodes.length - 1] : null;
+      if (meta.stopped && node) markStopped(node);
+      if (meta.suggestions && meta.suggestions.length && node) appendSuggestions(node, meta.suggestions);
+    });
+    if (!messages || !messages.length) showWelcome();
+    var allBots = log.querySelectorAll('.msg:not(.me)');
+    if (allBots.length) {
+      var lastUser = '';
+      for (var i = messages.length - 1; i >= 0; i--) {
+        if (messages[i].role === 'user') { lastUser = messages[i].content; break; }
+      }
+      showRegenerate(allBots[allBots.length - 1], lastUser);
+    }
+    lastHistoryTurns = (messages || []).length;
+    scroll();
+  }
+  function showWelcome() {
     log.innerHTML = '';
     var m = el('div', 'msg');
     m.appendChild(el('span', 'who name', 'CardJi'));
-    var wp = el('p');
-    wp.innerHTML = WELCOME_HTML;
-    m.appendChild(wp);
+    var wp = el('p'); wp.innerHTML = WELCOME_HTML; m.appendChild(wp);
     log.appendChild(m);
     if (starterHTML) {
       log.insertAdjacentHTML('beforeend', starterHTML);
       starter = document.getElementById('starter');
+      if (window.__magnetize && starter) starter.querySelectorAll('button').forEach(window.__magnetize);
     }
-    input.value = ''; input.focus();
-    if (window.__magnetize && starter) {
-      starter.querySelectorAll('button').forEach(window.__magnetize);
+  }
+  function setDrawer(open) {
+    if (!sessionDrawer) return;
+    sessionDrawer.classList.toggle('on', !!open);
+    sessionDrawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+    if (sessionsBtn) sessionsBtn.classList.toggle('on', !!open);
+    if (open) loadSessions();
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function renderSessionList(sessions) {
+    if (!sessionList) return;
+    if (!sessions.length) {
+      sessionList.innerHTML = '<div class="sd-empty">No conversations yet.<br>Click New to start one.</div>';
+      return;
     }
-    setState('greeting', 1200);
-    setMood('idle');
-    speak(SAY.greet, 5200);
+    sessionList.innerHTML = sessions.map(function (s) {
+      var active = s.id === currentSessionId;
+      var when = new Date(s.updated_at).toLocaleString();
+      return '<div class="sd-item' + (active ? ' active' : '') + '" data-id="' + esc(s.id) + '">' +
+        '<svg class="sd-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-4 3V6a2 2 0 0 1 0-2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>' +
+        '<span class="sd-meta"><span class="sd-title">' + esc(s.title || 'New chat') + '</span>' +
+        '<span class="sd-sub">' + (s.messages || []).length + ' messages · ' + esc(when) + '</span></span>' +
+        '<button type="button" class="sd-del" data-del="' + esc(s.id) + '" title="Delete conversation" aria-label="Delete conversation">' +
+        '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 7h12M9 7V5h6v2M8 7l1 12h6l1-12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '</button></div>';
+    }).join('');
+  }
+  function loadSessions() {
+    var list = readSessions().sort(function (a, b) { return b.updated_at - a.updated_at; });
+    renderSessionList(list);
+  }
+  function openSession(id) {
+    if (busy) return;
+    var s = findSession(id); if (!s) return;
+    currentSessionId = id;
+    try { localStorage.setItem(LAST_SESSION_KEY, id); } catch (e) {}
+    renderMessages(s.messages || []);
+    try { sessionStorage.setItem('cardji.browser.history', JSON.stringify((s.messages || []).map(function (m) { return { role: m.role, content: m.content }; }))); } catch (e) {}
+    setDrawer(false); input.focus();
+  }
+  function createNewSession() {
+    if (busy) return;
+    var id = 'b_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    var list = readSessions();
+    list.push({ id: id, title: 'New chat', updated_at: Date.now(), messages: [] });
+    writeSessions(list);
+    currentSessionId = id;
+    try { localStorage.setItem(LAST_SESSION_KEY, id); } catch (e) {}
+    try { sessionStorage.setItem('cardji.browser.history', '[]'); } catch (e) {}
+    renderMessages([]);
+    setDrawer(false);
+    setState('greeting', 1200); setMood('idle'); speak(SAY.greet, 5200);
+    input.focus();
+  }
+
+  if (sessionsBtn) sessionsBtn.addEventListener('click', function () {
+    setDrawer(!sessionDrawer.classList.contains('on'));
   });
+  if (document.getElementById('sdNew')) {
+    document.getElementById('sdNew').addEventListener('click', createNewSession);
+  }
+  if (sessionList) {
+    sessionList.addEventListener('click', function (e) {
+      var del = e.target.closest('[data-del]');
+      if (del) {
+        e.stopPropagation();
+        var id = del.getAttribute('data-del');
+        writeSessions(readSessions().filter(function (x) { return x.id !== id; }));
+        if (id === currentSessionId) createNewSession(); else loadSessions();
+        return;
+      }
+      var item = e.target.closest('[data-id]');
+      if (item) openSession(item.getAttribute('data-id'));
+    });
+  }
+  if (document.getElementById('sdCompact')) {
+    document.getElementById('sdCompact').addEventListener('click', function () {
+      if (busy || !currentSessionId) return;
+      var s = findSession(currentSessionId); if (!s) return;
+      var msgs = s.messages || [];
+      if (msgs.length > 16) {
+        s.messages = msgs.slice(-16);
+        s.memo = 'Earlier turns compacted (' + (msgs.length - 16) + ')';
+        s.updated_at = Date.now();
+        writeSessions(readSessions().map(function (x) { return x.id === s.id ? s : x; }));
+      }
+      renderMessages(s.messages);
+      loadSessions();
+    });
+  }
+
+  /* ---- API key input ---- */
+  function refreshKeyState() {
+    var st = document.getElementById('keyState');
+    if (!st) return;
+    var on = !!sessionKey();
+    st.textContent = on ? 'Key saved · live AI on' : 'No key · local guide only';
+    st.classList.toggle('on', on);
+  }
+  if (document.getElementById('saveKey')) {
+    var keyField = document.getElementById('apiKey');
+    try { keyField.value = sessionStorage.getItem(KEY_SESSION) || ''; } catch (e) {}
+    refreshKeyState();
+    document.getElementById('saveKey').addEventListener('click', function () {
+      var v = keyField.value.trim();
+      try {
+        if (v) sessionStorage.setItem(KEY_SESSION, v);
+        else sessionStorage.removeItem(KEY_SESSION);
+      } catch (e) {}
+      refreshKeyState();
+      setDrawer(false);
+    });
+  }
+
+  /* Restore the last session on load, or create a fresh one. */
+  (function restoreSession() {
+    var list = readSessions();
+    if (!list.length) return createNewSession();
+    var last = null; try { last = localStorage.getItem(LAST_SESSION_KEY); } catch (e) {}
+    var found = last && list.find(function (s) { return s.id === last; });
+    openSession(found ? found.id : list.sort(function (a, b) { return b.updated_at - a.updated_at; })[0].id);
+  })();
 
   if (starter && window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     gsap.fromTo(starter.querySelectorAll('button'),
