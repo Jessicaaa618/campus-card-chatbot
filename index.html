@@ -896,7 +896,7 @@
     <span class="avatar"><img src="assets/cardji3d.webp" alt=""></span>
     <span class="pname">
       <span class="prow">CardJi<span class="pill" id="pill"><i></i><span id="pillText">Online</span></span></span>
-      <small>Campus card guide · Tongji</small>
+      <small>Campus card assistant · Tongji</small>
     </span>
     <span class="hactions">
       <button type="button" class="hbtn sessions" id="sessionsBtn" aria-label="Conversations" title="Conversations">
@@ -936,7 +936,7 @@
         <label for="apiKey">Campus AI key</label>
         <input type="password" id="apiKey" placeholder="sk-… (optional)" autocomplete="off">
         <button type="button" id="saveKey">Save</button>
-        <span class="sd-key-state" id="keyState">No key · local guide only</span>
+        <span class="sd-key-state" id="keyState">No key · keyword mode only</span>
       </div>
     </div>
   </div>
@@ -985,10 +985,18 @@
 
 </section>
 
+<script type="module">
+  import * as TF from './vendor/transformers.min.js';
+  window.transformers = TF;
+  window.dispatchEvent(new Event('transformers-ready'));
+</script>
 <script src="assets/gsap.min.js"></script>
-<script src="knowledge-data.js?v=3"></script>
-<script src="faq-data.js?v=3"></script>
-<script src="browser-kb.js?v=3"></script>
+<script src="config.js?v=12"></script>
+<script src="knowledge-data.js?v=12"></script>
+<script src="faq-data.js?v=12"></script>
+<script src="understanding.js?v=12"></script>
+<script src="browser-kb.js?v=12"></script>
+<script src="semantic-engine.js?v=12"></script>
 
 <script>
 /* ---------------------------------------------------------------- ambient particles + trail */
@@ -1210,7 +1218,7 @@
       a: 'Service desks are listed at Siping Campus (first floor, General Affairs Hall), Jiading Campus (first floor, General Affairs Hall, Building F), and Huxi Campus (Room 225, Administration Building). Locations may change — check the latest notice. [KC-040]'
     }
   ];
-  var FALLBACK = 'I couldn\u2019t reach the answer service right now, and this question is outside the offline demo set. Please call 65989006 for assistance.';
+  var FALLBACK = 'I don\u2019t know how to answer this question. Please call the service hotline 65989006 for assistance.';
 
   function localAnswer(q) {
     var s = q.toLowerCase();
@@ -1235,7 +1243,48 @@
      MED   -> retrieval context -> campus model, streamed; falls back to a
               local answer when no key / network fails. */
   function sessionKey() {
-    try { return (sessionStorage.getItem(KEY_SESSION) || '').trim(); } catch (e) { return ''; }
+    try {
+      var own = (sessionStorage.getItem(KEY_SESSION) || '').trim();
+      if (own) return own;
+    } catch (e) {}
+    /* Build-time key from config.js, if the site owner supplied one. */
+    var cfg = window.CARDJI_CONFIG || {};
+    return (cfg.aiKey || '').trim();
+  }
+
+  /* Ask the model to UNDERSTAND the question before any keyword matching.
+     Returns { cards:[id,...] } when the guide covers it, or { uncovered:true }
+     when it doesn't. Returns null on any failure so callers fall back to the
+     offline rules. This is the piece that turns keyword-guessing into real
+     semantic understanding. */
+  async function llmClassify(q, key) {
+    if (!key || !LOCAL_KB || !LOCAL_KB.CARDS) return null;
+    var slug = function (c) { return c.id + ': ' + c.topic + ' | ' + (c.questions || []).join(' / '); };
+    var catalog = LOCAL_KB.CARDS.map(slug).join('\n');
+    var system = 'You are a classifier for a Tongji University campus-card assistant. '
+      + 'The guide covers ONLY the topics listed below. Read the user question by MEANING, not by shared words.\n\n'
+      + 'GUIDE TOPICS (id: topic | example questions):\n' + catalog + '\n\n'
+      + 'Rules:\n'
+      + '- If the guide genuinely covers the question, reply with ONLY the ids of the best matching topics, comma-separated, e.g. KC-019, KC-021.\n'
+      + '- If the guide does NOT cover it (e.g. how to apply for a first card, photos, activation, device faults, or anything unrelated/nonsense), reply with exactly: UNCOVERED\n'
+      + '- Reply with NOTHING else - no explanation, no punctuation around the ids.';
+    try {
+      var base = ((window.CARDJI_CONFIG || {}).aiBase || AI_BASE).replace(/\/$/, '');
+      var model = (window.CARDJI_CONFIG || {}).aiModel || AI_MODEL;
+      var res = await fetch(base + '/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+        body: JSON.stringify({ model: model, temperature: 0, max_tokens: 60,
+          messages: [{ role: 'system', content: system }, { role: 'user', content: q }] })
+      });
+      if (!res.ok) return null;
+      var data = await res.json();
+      var txt = ((data.choices && data.choices[0] && (data.choices[0].message || {}).content) || '').trim();
+      if (!txt) return null;
+      if (/UNCOVERED/i.test(txt)) return { uncovered: true };
+      var ids = (txt.match(/KC-\d+/g) || []).filter(function (id) { return LOCAL_KB.cardById(id); });
+      return ids.length ? { cards: ids } : null;
+    } catch (e) { return null; }
   }
   function localMeta(ids, tier, answer) {
     var sections = LOCAL_KB ? LOCAL_KB.sectionsForCardIds(ids) : [];
@@ -1291,6 +1340,123 @@
       return { ok: true, status: 200, data: meta || { answer: '' } };
     }
 
+    /* Self-introduction and clear nonsense are decided locally first - the
+       model should not turn "what can you do" into a guide-topic lookup. */
+    if (window.CardjiUnderstanding) {
+      var pre = window.CardjiUnderstanding.understand(q);
+      if (pre.action === 'intro') {
+        var introText = 'Hi! I\u2019m CardJi, the campus-card assistant for international students at Tongji University. I can help you with card functions and validity, passwords and spending limits, the NFC virtual card, recharging, checking your balance and transactions, paying on campus, reporting a lost card, closing your account, and service locations and fees. Just ask in English! If you have any other questions, please call the service hotline at 65989006 for assistance.';
+        onDelta(introText);
+        return { ok: true, status: 200, data: localMeta([], 'intro', introText) };
+      }
+      if (pre.action === 'offtopic') {
+        var nonsense = pre.reply || window.CardjiUnderstanding.HOTLINE;
+        onDelta(nonsense);
+        return { ok: true, status: 200, data: localMeta([], 'low', nonsense) };
+      }
+    }
+
+    /* ---- offline semantic understanding (bundled MiniLM model) ----
+       Encode the question by MEANING and find the closest labeled question.
+       No key, no network, no cost. First use loads the local model (~23 MB).
+       The LLM path below is only a supplement when a key is present. */
+    if (window.CardjiSemantic) {
+      if (!window.CardjiSemantic.isReady() && !window.CardjiSemantic.hasFailed()) {
+        speak('Loading the semantic engine, first time only…', 4000);
+      }
+      var sem = await window.CardjiSemantic.match(q, 0.52);
+      if (sem) {
+        /* A Low-labeled FAQ with its own authoritative answer (e.g. "No, on
+           campus only") must show that answer, not the generic hotline line. */
+        var semCustom = sem.faq && sem.faq.customOnly && sem.faq.customAnswer;
+        if (sem.level === 'low' && !semCustom) {
+          var semUnknown = 'I don\u2019t know how to answer this question. Please call the service hotline 65989006 for assistance.';
+          onDelta(semUnknown);
+          return { ok: true, status: 200, data: localMeta([], 'low', semUnknown) };
+        }
+        var sids = (sem.cards || []).slice(0, 6);
+        if (!sids.length && sem.faq && sem.faq.cards) sids = sem.faq.cards.slice(0, 6);
+        /* A labeled FAQ with its own authoritative answer wins: show exactly
+           that text (no generic method dump), and hide step cards if flagged. */
+        if (sem.faq && sem.faq.customOnly && sem.faq.customAnswer) {
+          var ct = sem.faq.customAnswer;
+          var cids = sem.faq.noCards ? [] : sids;
+          var cp = 0;
+          while (cp < ct.length) {
+            var cn = Math.min(ct.length, cp + 18);
+            onDelta(ct.slice(cp, cn)); cp = cn;
+            await new Promise(function (r) { setTimeout(r, 6); });
+          }
+          return { ok: true, status: 200, data: localMeta(cids, sem.faq.level || 'medium', ct) };
+        }
+        if (sids.length) {
+          var scards = sids.map(function (id) { return LOCAL_KB.cardById(id); }).filter(Boolean);
+          var ssecs = LOCAL_KB.sectionsForCardIds(sids);
+          var sHasSteps = ssecs.some(function (s) { return s.steps && s.steps.length; });
+          var stext = sHasSteps
+            ? 'Here is how — open a method below for the exact steps.'
+            : (scards[0] ? scards[0].answer : '');
+          stext += '\n\n[Source: ' + sids.join(', ') + ']';
+          var sp = 0;
+          while (sp < stext.length) {
+            var sn = Math.min(stext.length, sp + 18);
+            onDelta(stext.slice(sp, sn)); sp = sn;
+            await new Promise(function (r) { setTimeout(r, 6); });
+          }
+          return { ok: true, status: 200, data: localMeta(sids, sem.level || 'high', stext) };
+        }
+      }
+    }
+
+    /* ---- model-powered semantic understanding (when a key is available) ----
+       Ask the model what the question MEANS before any keyword matching.
+       If the guide covers it, use the model-chosen cards; if not, say so.
+       Any failure falls through to the offline rules below. */
+    var activeKey = sessionKey();
+    if (activeKey && signal && !signal.aborted) {
+      var intent = await llmClassify(q, activeKey);
+      if (intent && intent.uncovered) {
+        var unknown = 'I don\u2019t know how to answer this question. Please call the service hotline 65989006 for assistance.';
+        onDelta(unknown);
+        return { ok: true, status: 200, data: localMeta([], 'low', unknown) };
+      }
+      if (intent && intent.cards && intent.cards.length) {
+        var mids = intent.cards.slice(0, 6);
+        var mcards = mids.map(function (id) { return LOCAL_KB.cardById(id); }).filter(Boolean);
+        var secs = LOCAL_KB.sectionsForCardIds(mids);
+        var hasSteps = secs.some(function (s) { return s.steps && s.steps.length; });
+        var mtext = hasSteps
+          ? 'Here is how — open a method below for the exact steps.'
+          : (mcards[0] ? mcards[0].answer : '');
+        mtext += '\n\n[Source: ' + mids.join(', ') + ']';
+        var mp = 0;
+        while (mp < mtext.length) {
+          var mn = Math.min(mtext.length, mp + 18);
+          onDelta(mtext.slice(mp, mn)); mp = mn;
+          await new Promise(function (r) { setTimeout(r, 6); });
+        }
+        return { ok: true, status: 200, data: localMeta(mids, 'high', mtext) };
+      }
+    }
+
+    /* ---- offline semantic understanding ----
+       Never force a guide answer onto a question the guide cannot cover.
+       Off-topic / nonsense and uncovered campus-card topics get an honest
+       reply (or a hotline), never a keyword-matched guide card. */
+    if (window.CardjiUnderstanding) {
+      var u = window.CardjiUnderstanding.understand(q);
+      if (u.action === 'intro') {
+        var introText = 'Hi! I\u2019m CardJi, the campus-card assistant for international students at Tongji University. I can help you with card functions and validity, passwords and spending limits, the NFC virtual card, recharging, checking your balance and transactions, paying on campus, reporting a lost card, closing your account, and service locations and fees. Just ask in English! If you have any other questions, please call the service hotline at 65989006 for assistance.';
+        onDelta(introText);
+        return { ok: true, status: 200, data: localMeta([], 'intro', introText) };
+      }
+      if (u.action === 'offtopic' || u.action === 'uncovered') {
+        var uText = u.reply || window.CardjiUnderstanding.HOTLINE;
+        onDelta(uText);
+        return { ok: true, status: 200, data: localMeta([], 'low', uText) };
+      }
+    }
+
     /* ---- triage in the browser ---- */
     var rel = LOCAL_KB.classifyRelevance(q);
 
@@ -1339,12 +1505,20 @@
 
     if (rel.tier === 'high') {
       var ids = LOCAL_KB.expandIntentGroups(rel.cards, q);
-      var cards = ids.map(function (id) { return LOCAL_KB.cardById(id); }).filter(Boolean);
+      var sourceIds = ids.slice();
+      /* Labeled answers that are complete on their own (e.g. kiosk locations)
+         set noCards: render text only, no step-card strip. */
+      var noCards = !!(rel.faq && rel.faq.noCards);
+      if (noCards) ids = [];
+      var cards = sourceIds.map(function (id) { return LOCAL_KB.cardById(id); }).filter(Boolean);
       /* Conversational lead-in that acknowledges the question, then a short
          method list. Full original steps live in the cards below - avoid
          dumping whole paragraphs here. */
       var text;
-      if (rel.inherited) {
+      if (rel.faq && rel.faq.customOnly && rel.faq.customAnswer) {
+        /* Authoritative labeled answer: use it verbatim, no method dump. */
+        text = rel.faq.customAnswer;
+      } else if (rel.inherited) {
         text = 'Here are the full steps — open a method below to see them.';
       } else if (rel.faq && /不支持|not supported/i.test(rel.faq.rationale || '')) {
         /* Labeled FAQ whose rationale is a negative capability statement:
@@ -1366,7 +1540,7 @@
           text = lead + '\n\n' + (cards[0] ? cards[0].answer : '');
         }
       }
-      text += '\n\n[Source: ' + ids.join(', ') + ']';
+      if (!noCards) text += '\n\n[Source: ' + sourceIds.join(', ') + ']';
       /* feed the typing animation in chunks (onDelta receives DELTAS) */
       var pos = 0;
       while (pos < text.length) {
@@ -1383,9 +1557,7 @@
       var custom = rel.faq && rel.faq.customAnswer;
       var lowText = custom
         ? custom
-        : isEscalation
-          ? 'I\u2019m sorry, but this issue is not covered in the Campus Card User Guide. Please call the service hotline at 65989006 for further assistance. The staff will be able to provide you with more specific support.'
-          : 'I don\u2019t have a close match in the guide. Here are some things I can help with.\n\nIf none of these fit, please call 65989006 for assistance.';
+        : 'I don\u2019t know how to answer this question. Please call the service hotline 65989006 for assistance.';
       /* stream the low answer too, so it types in like every other reply */
       var lp = 0;
       while (lp < lowText.length) {
@@ -1417,7 +1589,7 @@
       var medCustom = rel.faq && rel.faq.customAnswer;
       var t = medCustom
         ? (rel.faq.customOnly ? medCustom : medCustom + '\n\n' + localText)
-        : '(Local guide — add a campus AI key for composed answers)\n\n' + localText;
+        : localText;
       onDelta(t);
       degraded.answer = t;
       return { ok: true, status: 200, data: degraded };
@@ -1425,7 +1597,7 @@
     var hist = [];
     try { hist = JSON.parse(sessionStorage.getItem('cardji.browser.history') || '[]'); } catch (e) {}
     var messages = [{ role: 'system',
-      content: 'You are CardJi, a campus-card assistant for international students at Tongji University. Answer ONLY from the guide cards below. Keep exact amounts, limits, Chinese UI labels and phone numbers. If the answer is not in the cards, say: "I don\u2019t have that in the Tongji campus-card guide. Please call 65989006 for assistance." Answer in English, concise and practical.\n\nGUIDE CARDS:\n' + context }];
+      content: 'You are CardJi, a campus-card assistant for international students at Tongji University. Answer ONLY from the guide cards below. Keep exact amounts, limits, Chinese UI labels and phone numbers. If the answer is not in the cards, say: "I don\u2019t know how to answer this question. Please call the service hotline 65989006 for assistance." Answer in English, concise and practical.\n\nGUIDE CARDS:\n' + context }];
     hist.slice(-8).forEach(function (m) { messages.push({ role: m.role, content: m.content }); });
     if (!messages.length || messages[messages.length - 1].role !== 'user' || messages[messages.length - 1].content !== q) {
       messages.push({ role: 'user', content: q });
@@ -1801,13 +1973,13 @@
       lastHistoryTurns = res.data.historyTurns || lastHistoryTurns;
       var cards = res.data.cards || [];
       var tier = res.data.tier;
-      var engine = res.data.verbatim ? 'Guide original · exact match'
+      var engine = res.data.verbatim ? 'Official answer'
         : (res.data.mock ? 'Preview mode'
-        : (res.data.degraded ? 'Local guide · offline'
-        : (tier === 'medium' ? 'Guide based' : (tier === 'low' ? 'Guide assisted' : 'Tongji AI'))));
+        : (res.data.degraded ? 'Offline mode'
+        : (tier === 'medium' ? 'Standard answer' : (tier === 'low' ? 'Standard answer' : 'Tongji AI'))));
       var mem = ' · memory ' + (res.data.historyTurns || lastHistoryTurns) + ' turns';
       if (res.data.trimmed) mem += ' (older turns trimmed)';
-      var base = cards.length ? engine + ' · ' + cards.join(', ') : engine + ' · Tongji guide';
+      var base = cards.length ? engine + ' · ' + cards.join(', ') : engine + ' · Tongji campus card';
       return {
         text: text,
         hit: true,
@@ -1828,7 +2000,7 @@
         var partial = accumulated || '(stopped before any text was received)';
         return {
           text: partial, hit: true, live: false, stopped: true,
-          label: '已停止 · Stopped by you',
+          label: 'Stopped by you',
           images: [], imageGroups: [], notes: [], sections: []
         };
       }
@@ -1900,7 +2072,7 @@
     var actions = el('div', 'msg-actions');
     var btn = el('button', 'regen-btn');
     btn.type = 'button';
-    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>重新生成';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Regenerate';
     btn.setAttribute('aria-label', 'Regenerate answer');
     btn.addEventListener('click', function () { regenerate(question); });
     actions.appendChild(btn);
@@ -1930,7 +2102,7 @@
     });
   }
 
-  /* Mark a stopped reply's label with the "已停止" style. */
+  /* Mark a stopped reply label with the stopped style. */
   function markStopped(node) {
     if (!node) return;
     var tag = node.querySelector('.note-tag');
@@ -2072,10 +2244,10 @@
   function labelFromMeta(meta) {
     meta = meta || {};
     var cards = meta.cards || [], tier = meta.tier;
-    var engine = meta.verbatim ? 'Guide original · exact match'
-      : (meta.degraded ? 'Local guide · offline'
-      : (tier === 'medium' ? 'Guide based' : (tier === 'low' ? 'Guide assisted' : 'Tongji AI')));
-    var base = cards.length ? engine + ' · ' + cards.join(', ') : engine + ' · Tongji guide';
+    var engine = meta.verbatim ? 'Official answer'
+      : (meta.degraded ? 'Offline mode'
+      : (tier === 'medium' ? 'Standard answer' : (tier === 'low' ? 'Standard answer' : 'Tongji AI')));
+    var base = cards.length ? engine + ' · ' + cards.join(', ') : engine + ' · Tongji campus card';
     return base + ' · memory ' + (meta.historyTurns || 0) + ' turns';
   }
   function renderMessages(messages) {
@@ -2084,7 +2256,7 @@
       if (m.role === 'user') { addMe(m.content); return; }
       var meta = m.meta || {};
       addBot(m.content,
-        meta.stopped ? '已停止 · Stopped by you' : labelFromMeta(meta),
+        meta.stopped ? 'Stopped by you' : labelFromMeta(meta),
         meta.imageGroups || [], meta.images || [], meta.notes || [], meta.sections || []);
       var bnodes = log.querySelectorAll('.msg:not(.me)');
       var node = bnodes.length ? bnodes[bnodes.length - 1] : null;
@@ -2213,7 +2385,7 @@
     var st = document.getElementById('keyState');
     if (!st) return;
     var on = !!sessionKey();
-    st.textContent = on ? 'Key saved · live AI on' : 'No key · local guide only';
+    st.textContent = on ? 'Key saved · AI understands your questions' : 'No key · keyword mode only';
     st.classList.toggle('on', on);
   }
   if (document.getElementById('saveKey')) {
@@ -2239,6 +2411,12 @@
     var found = last && list.find(function (s) { return s.id === last; });
     openSession(found ? found.id : list.sort(function (a, b) { return b.updated_at - a.updated_at; })[0].id);
   })();
+
+  /* Warm up the offline semantic model in the background as soon as the page
+     loads, so the first question doesn't wait for the ~23 MB model download. */
+  if (window.CardjiSemantic && window.CardjiSemantic.init) {
+    setTimeout(function () { window.CardjiSemantic.init(); }, 1200);
+  }
 
   if (starter && window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     gsap.fromTo(starter.querySelectorAll('button'),

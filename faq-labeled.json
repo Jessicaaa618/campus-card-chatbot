@@ -25,7 +25,9 @@
   "P": "4",
   "A": "4",
   "rationale": "Directly matches the daily-payment use case.",
-  "strategy": "Direct answer — follow the relevant User Guide section."
+  "strategy": "Direct answer — follow the relevant User Guide section.",
+  "customAnswer": "Yes. Your Campus Card can be used to pay for meals and groceries at campus canteens, supermarkets and bakeries.",
+  "customOnly": true
  },
  {
   "id": "Q003",
@@ -39,7 +41,9 @@
   "P": "4",
   "A": "4",
   "rationale": "Directly matches the shower and water-dispenser use case.",
-  "strategy": "Direct answer — follow the relevant User Guide section."
+  "strategy": "Direct answer — follow the relevant User Guide section.",
+  "customAnswer": "Yes. Your Campus Card can pay for showers and hot water, but note that showers require the physical card, not the NFC virtual card.",
+  "customOnly": true
  },
  {
   "id": "Q004",
@@ -53,7 +57,9 @@
   "P": "4",
   "A": "4",
   "rationale": "Directly matches the dormitory utility-payment information.",
-  "strategy": "Direct answer — follow the relevant User Guide section."
+  "strategy": "Direct answer — follow the relevant User Guide section.",
+  "customAnswer": "Yes. You can use your Campus Card to pay dormitory water and electricity bills through the Tongji University Mobile Portal WeChat Mini Program.",
+  "customOnly": true
  },
  {
   "id": "Q005",
@@ -67,7 +73,9 @@
   "P": "4",
   "A": "4",
   "rationale": "Directly matches library access and borrowing.",
-  "strategy": "Direct answer — follow the relevant User Guide section."
+  "strategy": "Direct answer — follow the relevant User Guide section.",
+  "customAnswer": "Yes. Your Campus Card works as library entry and lets you borrow books.",
+  "customOnly": true
  },
  {
   "id": "Q006",
@@ -81,7 +89,9 @@
   "P": "4",
   "A": "4",
   "rationale": "Directly matches the computer-lab access instructions.",
-  "strategy": "Direct answer — follow the relevant User Guide section."
+  "strategy": "Direct answer — follow the relevant User Guide section.",
+  "customAnswer": "Yes. Your Campus Card can be used to enter public computer labs.",
+  "customOnly": true
  },
  {
   "id": "Q007",
@@ -95,7 +105,12 @@
   "P": "4",
   "A": "4",
   "rationale": "Directly asks about the validity period.",
-  "strategy": "Direct answer — follow the relevant User Guide section."
+  "strategy": "Direct answer — follow the relevant User Guide section.",
+  "customAnswer": "Your card's validity is based on your enrollment status, academic status, expected graduation date and prescribed program duration recorded in the University's Academic Affairs Management System. The card automatically becomes invalid 60 days after graduation or completion of studies, including withdrawal.",
+  "customOnly": true,
+  "cards": [
+   "KC-004"
+  ]
  },
  {
   "id": "Q008",
@@ -129,7 +144,9 @@
   "strategy": "Semantic matching — identify the intended function; answer only with information supported by the Guide.",
   "cards": [
    "KC-003"
-  ]
+  ],
+  "customAnswer": "Yes. Your Campus Card can be used for dormitory access, subject to housing permissions.",
+  "customOnly": true
  },
  {
   "id": "Q010",
@@ -148,7 +165,7 @@
    "KC-013",
    "KC-014"
   ],
-  "customAnswer": "Yes. You can use the NFC Virtual Campus Card on your phone instead of carrying the physical card. It works on both iPhone and Android (see the setup steps below for your device). The virtual card and the physical card cannot be used at the same time, and only one card can be the default for campus payments.",
+  "customAnswer": "Yes, you can use your phone instead of carrying the physical card by setting up the NFC Virtual Campus Card on your phone. The steps for setting it up are below.",
   "customOnly": true
  },
  {
@@ -166,7 +183,9 @@
   "strategy": "Semantic matching — identify the intended function; answer only with information supported by the Guide.",
   "cards": [
    "KC-013"
-  ]
+  ],
+  "customAnswer": "No. The funds in the NFC Virtual Campus Card and the NFC Virtual Transit Card are separate. The campus card balance can only be used for on-campus services, and the transit card balance only for public transport.",
+  "customOnly": true
  },
  {
   "id": "Q012",
@@ -195,7 +214,7 @@
   "A": "0",
   "rationale": "The Guide does not provide individual access-status lookup or comprehensive fault diagnosis.",
   "strategy": "Human support escalation — do not infer or claim access to personal/system data; refer to 65989006.",
-  "customAnswer": "Your Campus Card is also used for dormitory access, but that permission depends on your accommodation information and is managed by the Student Community Center. I can't check your personal access status — if entry keeps failing, please call 65989006 for help."
+  "customAnswer": "Your Campus Card is also used for dormitory access, but that permission depends on your accommodation information and is managed by the Student Community Center. I can't check your personal access status — I don’t know how to answer this question. Please call the service hotline 65989006 for assistance."
  },
  {
   "id": "Q014",
@@ -210,7 +229,8 @@
   "A": "0",
   "rationale": "The Guide describes on-campus uses and does not establish general off-campus acceptance.",
   "strategy": "Human support escalation — do not infer or claim access to personal/system data; refer to 65989006.",
-  "customAnswer": "The guide only describes on-campus uses of the Campus Card (canteen, supermarkets, library, gates, etc.). It does not establish general acceptance at shops outside the university. For off-campus payment questions, please call 65989006."
+  "customAnswer": "No. The Campus Card is only for use on campus. It cannot be used to pay at shops outside the university.",
+  "customOnly": true
  },
  {
   "id": "Q015",
@@ -252,7 +272,12 @@
   "P": "4",
   "A": "4",
   "rationale": "The wording directly matches a named function or task in the Guide.",
-  "strategy": "Direct answer — follow the relevant User Guide section."
+  "strategy": "Direct answer — follow the relevant User Guide section.",
+  "customAnswer": "You can change your inquiry password through the Campus Card Service Portal: sign in with your Tongji unified identity, open My campus card, select 修改查询密码, enter the required information and confirm. You can also change it at a kiosk. Steps are below.",
+  "customOnly": true,
+  "cards": [
+   "KC-010"
+  ]
  },
  {
   "id": "Q018",
@@ -266,7 +291,12 @@
   "P": "4",
   "A": "4",
   "rationale": "The wording directly matches a named function or task in the Guide.",
-  "strategy": "Direct answer — follow the relevant User Guide section."
+  "strategy": "Direct answer — follow the relevant User Guide section.",
+  "customAnswer": "The consumption password cannot be changed online. Change it in person at a kiosk or at a Campus Card service desk. At a kiosk, choose 我的一卡通 > 修改消费密码, present your card or NFC phone, then enter the old and new passwords. Steps are below.",
+  "customOnly": true,
+  "cards": [
+   "KC-009"
+  ]
  },
  {
   "id": "Q019",
@@ -294,7 +324,12 @@
   "P": "4",
   "A": "4",
   "rationale": "The wording directly matches a named function or task in the Guide.",
-  "strategy": "Direct answer — follow the relevant User Guide section."
+  "strategy": "Direct answer — follow the relevant User Guide section.",
+  "customAnswer": "To add the NFC Virtual Campus Card to an iPhone, you need an iPhone 6s or later with iOS 14.5 or later, and the latest Shanghai Transportation Card app with real-name verification. The setup steps are below.",
+  "customOnly": true,
+  "cards": [
+   "KC-015"
+  ]
  },
  {
   "id": "Q021",
@@ -308,7 +343,12 @@
   "P": "4",
   "A": "4",
   "rationale": "The wording directly matches a named function or task in the Guide.",
-  "strategy": "Direct answer — follow the relevant User Guide section."
+  "strategy": "Direct answer — follow the relevant User Guide section.",
+  "customAnswer": "To add the NFC Virtual Campus Card to an Android phone, you need an NFC-capable Android phone with no virtual card currently in use, and the latest Shanghai Transportation Card app with real-name verification. The setup steps are below.",
+  "customOnly": true,
+  "cards": [
+   "KC-016"
+  ]
  },
  {
   "id": "Q022",
@@ -322,7 +362,12 @@
   "P": "4",
   "A": "4",
   "rationale": "The wording directly matches a named function or task in the Guide.",
-  "strategy": "Direct answer — follow the relevant User Guide section."
+  "strategy": "Direct answer — follow the relevant User Guide section.",
+  "customAnswer": "To remove the NFC Virtual Campus Card, open the Shanghai Transportation Card app, tap Card, select the campus card under Mobile Transportation Card, tap Refund and confirm. To add it again, follow the same add-card steps shown below.",
+  "customOnly": true,
+  "cards": [
+   "KC-017"
+  ]
  },
  {
   "id": "Q023",
@@ -336,7 +381,12 @@
   "P": "4",
   "A": "4",
   "rationale": "The wording directly matches a named function or task in the Guide.",
-  "strategy": "Direct answer — follow the relevant User Guide section."
+  "strategy": "Direct answer — follow the relevant User Guide section.",
+  "customAnswer": "To set your default card, open the Tongji University Mobile Portal, go to the Campus Card section, and choose the card to make the default for payments. Only the default card can make on-campus payments. Steps are below.",
+  "customOnly": true,
+  "cards": [
+   "KC-018"
+  ]
  },
  {
   "id": "Q024",
@@ -385,7 +435,9 @@
   "strategy": "Semantic matching — identify the intended function; answer only with information supported by the Guide.",
   "cards": [
    "KC-012"
-  ]
+  ],
+  "customAnswer": "You are asked for a password because your spending in the current period exceeded the password-free limit. By default each of the four daily spending periods has a limit of RMB 60; above it the consumption password is required. Steps to change the limit are shown only if you ask later.",
+  "customOnly": true
  },
  {
   "id": "Q027",
@@ -404,7 +456,7 @@
    "KC-015",
    "KC-016"
   ],
-  "customAnswer": "Check the prerequisites for your phone type: on iPhone you need iPhone 6s or later with iOS 14.5 or later and the latest Shanghai Transportation Card app with real-name verification; on Android you need an NFC-capable phone with no NFC virtual card currently in use and the same app. No more than two NFC cards may be on one device, and the phone must not be linked to a China T-Union transit card that conflicts. See the device-specific steps below.",
+  "customAnswer": "If your phone cannot add the virtual card, check that your phone meets the requirements (iPhone 6s+/iOS 14.5+, or an NFC-capable Android), that you have the latest Shanghai Transportation Card app with real-name verification, and that you do not already have two NFC cards added. Details are below.",
   "customOnly": true
  },
  {
@@ -460,7 +512,9 @@
   "strategy": "Semantic matching — identify the intended function; answer only with information supported by the Guide.",
   "cards": [
    "KC-006"
-  ]
+  ],
+  "customAnswer": "To find the Campus Card Mini Program in WeChat, open the Chats screen, swipe down to the Mini Programs panel, search for the exact Chinese name 同济大学移动门户, and open it. Steps and images are below.",
+  "customOnly": true
  },
  {
   "id": "Q031",
@@ -477,7 +531,9 @@
   "strategy": "Semantic matching — identify the intended function; answer only with information supported by the Guide.",
   "cards": [
    "KC-006"
-  ]
+  ],
+  "customAnswer": "The WeChat Mini Program only has a Chinese name, so searching in English returns nothing. Search for the exact Chinese name 同济大学移动门户, or type the pinyin tongji daxue yidong menhu with a Chinese keyboard.",
+  "customOnly": true
  },
  {
   "id": "Q032",
@@ -493,7 +549,7 @@
   "rationale": "The chatbot cannot perform a password reset on the user's behalf.",
   "strategy": "Human support escalation — do not infer or claim access to personal/system data; refer to 65989006.",
   "cards": [],
-  "customAnswer": "I can't reset your password for you — that requires your own action in the Campus Card Service Portal or at a kiosk. See the password-change steps in the guide, or call 65989006 if you're stuck."
+  "customAnswer": "I can't reset your password for you — that requires your own action in the Campus Card Service Portal or at a kiosk. See the password-change steps here. I don’t know how to answer this question. Please call the service hotline 65989006 for assistance."
  },
  {
   "id": "Q033",
@@ -509,7 +565,7 @@
   "rationale": "The Guide does not reveal or retrieve a user's personal password.",
   "strategy": "Human support escalation — do not infer or claim access to personal/system data; refer to 65989006.",
   "cards": [],
-  "customAnswer": "I can't look up your current inquiry password — personal passwords are not available to the chatbot. Please reset it yourself via the Service Portal or a kiosk, or call 65989006 for help."
+  "customAnswer": "I can't look up your current inquiry password — personal passwords are not available to the chatbot. Please reset it yourself via the Service Portal or a kiosk. I don’t know how to answer this question. Please call the service hotline 65989006 for assistance."
  },
  {
   "id": "Q034",
@@ -651,14 +707,16 @@
   "strategy": "Semantic matching — identify the intended function; answer only with information supported by the Guide.",
   "cards": [
    "KC-020"
-  ]
+  ],
+  "customAnswer": "If you paid through Alipay but the money has not appeared, wait a few minutes and refresh the page — the transfer is normally automatic. If the balance is still unchanged after a few minutes, please call 65989006.",
+  "customOnly": true
  },
  {
   "id": "Q043",
   "q": "Why does my card show a pending recharge?",
   "chapter": 4,
   "section": "4.1",
-  "level": "medium",
+  "level": "low",
   "K": "3",
   "S": "4",
   "C": "4",
@@ -668,7 +726,9 @@
   "strategy": "Semantic matching — identify the intended function; answer only with information supported by the Guide.",
   "cards": [
    "KC-020"
-  ]
+  ],
+  "customAnswer": "I don’t know how to answer this question. Please call the service hotline 65989006 for assistance.",
+  "customOnly": true
  },
  {
   "id": "Q044",
@@ -684,8 +744,12 @@
   "rationale": "The Guide says Alipay payment can use a linked bank card; answer must retain that method-specific qualification.",
   "strategy": "Semantic matching — identify the intended function; answer only with information supported by the Guide.",
   "cards": [
-   "KC-019"
-  ]
+   "KC-019",
+   "KC-021",
+   "KC-022"
+  ],
+  "customAnswer": "No. You cannot recharge your Campus Card directly with a bank card. The three ways to add money are: Alipay (支付宝校园卡), WeChat (校园宝), or a self-service kiosk with a Shanghai-issued Agricultural Bank debit card.",
+  "customOnly": true
  },
  {
   "id": "Q045",
@@ -810,7 +874,9 @@
   "strategy": "Direct answer — follow the relevant User Guide section.",
   "cards": [
    "KC-024"
-  ]
+  ],
+  "customAnswer": "Just swipe or tap your physical Campus Card (or your NFC virtual card on your phone) at the POS terminal when paying for meals and groceries. No extra steps are needed.",
+  "customOnly": true
  },
  {
   "id": "Q053",
@@ -863,7 +929,7 @@
    "KC-026",
    "KC-027"
   ],
-  "customAnswer": "I can't read your current balance directly. You can check it yourself in the Tongji University Mobile Portal (WeChat) or in Alipay — see the steps below. For a specific balance dispute, call 65989006."
+  "customAnswer": "I can't read your current balance directly. You can check it yourself in the Tongji University Mobile Portal (WeChat) or in Alipay — see the steps below. For a specific balance dispute: I don’t know how to answer this question. Please call the service hotline 65989006 for assistance."
  },
  {
   "id": "Q056",
@@ -914,7 +980,9 @@
   "strategy": "Semantic matching — identify the intended function; answer only with information supported by the Guide.",
   "cards": [
    "KC-013"
-  ]
+  ],
+  "customAnswer": "I don’t know how to answer this question. Please call the service hotline 65989006 for assistance.",
+  "customOnly": true
  },
  {
   "id": "Q059",
@@ -1021,7 +1089,9 @@
   "strategy": "Direct answer — follow the relevant User Guide section.",
   "cards": [
    "KC-030"
-  ]
+  ],
+  "customAnswer": "To report your card lost online, sign in to the Campus Card Service Portal and choose 我的校园卡 > 校园卡挂失, then enter your inquiry password and confirm. The steps are below.",
+  "customOnly": true
  },
  {
   "id": "Q066",
@@ -1038,7 +1108,9 @@
   "strategy": "Direct answer — follow the relevant User Guide section.",
   "cards": [
    "KC-030"
-  ]
+  ],
+  "customAnswer": "To report your card lost at a service desk, go to a Campus Card service desk with your identification document and ask the staff to report it lost. The desk locations and contacts are below.",
+  "customOnly": true
  },
  {
   "id": "Q067",
@@ -1124,7 +1196,9 @@
   "strategy": "Semantic matching — identify the intended function; answer only with information supported by the Guide.",
   "cards": [
    "KC-030"
-  ]
+  ],
+  "customAnswer": "Yes, you can report your card lost online from anywhere — use the Campus Card Service Portal or the WeChat Mini Program. However, collecting a replacement card still requires a visit to a campus self-service card machine or service desk. Steps are below.",
+  "customOnly": true
  },
  {
   "id": "Q072",
@@ -1142,7 +1216,9 @@
   "cards": [
    "KC-032",
    "KC-033"
-  ]
+  ],
+  "customAnswer": "Yes, if your card is lost you need a replacement. First report the card lost to protect your balance, then apply for a replacement at a self-service card machine marked 学生专用 or at a service desk. The replacement fee is RMB 20. Steps are below.",
+  "customOnly": true
  },
  {
   "id": "Q073",
@@ -1159,7 +1235,9 @@
   "strategy": "Semantic matching — identify the intended function; answer only with information supported by the Guide.",
   "cards": [
    "KC-030"
-  ]
+  ],
+  "customAnswer": "Yes. Reporting your card lost on your phone means doing it online — use the WeChat Mini Program (同济大学移动门户 > 大厅 > 信息化服务 > 一卡通 > 挂失·解挂) or the online portal. No visit to a kiosk or service desk is needed just to report it lost. Steps are below.",
+  "customOnly": true
  },
  {
   "id": "Q074",
@@ -1315,7 +1393,9 @@
   "cards": [
    "KC-039",
    "KC-036"
-  ]
+  ],
+  "customAnswer": "Before leaving Tongji, close your Campus Card account to get your remaining balance refunded. You can apply online on a computer at https://yikatong.tongji.edu.cn, in person at a service desk, or through the yearly batch process. The steps are below.",
+  "customOnly": true
  },
  {
   "id": "Q084",
@@ -1333,7 +1413,9 @@
   "cards": [
    "KC-039",
    "KC-036"
-  ]
+  ],
+  "customAnswer": "Yes. If you are leaving China, you should close your Campus Card account before you go so your remaining balance can be refunded to a bank account in your own name. Apply online, in person, or via the yearly batch process. The steps are below.",
+  "customOnly": true
  },
  {
   "id": "Q085",
@@ -1395,7 +1477,9 @@
   "P": "0",
   "A": "0",
   "rationale": "If the Guide does not specify a personal refund date or status, the chatbot cannot promise one.",
-  "strategy": "Human support escalation — do not infer or claim access to personal/system data; refer to 65989006."
+  "strategy": "Human support escalation — do not infer or claim access to personal/system data; refer to 65989006.",
+  "customAnswer": "After your closure application is approved, the remaining balance is transferred to your bank account the following month.",
+  "customOnly": true
  },
  {
   "id": "Q089",
@@ -1440,7 +1524,9 @@
   "strategy": "Direct answer — follow the relevant User Guide section.",
   "cards": [
    "KC-040"
-  ]
+  ],
+  "customAnswer": "Campus Card service desks: Siping Campus — first floor, General Affairs Hall, 65987309; Jiading Campus — first floor, General Affairs Hall, Building F, 69584635; Huxi Campus — Room 225, Administration Building, 51030217.",
+  "customOnly": true
  },
  {
   "id": "Q092",
@@ -1457,7 +1543,9 @@
   "strategy": "Direct answer — follow the relevant User Guide section.",
   "cards": [
    "KC-041"
-  ]
+  ],
+  "customAnswer": "Self-service kiosks are located at Siping, Hubei, Huxi, Jiading and Zhangwu campuses, including the Information Building, Comprehensive Service Hall, campus canteens, dormitory lobbies and Building F. They are open daily 05:30–23:00.",
+  "customOnly": true
  },
  {
   "id": "Q093",
@@ -1474,7 +1562,9 @@
   "strategy": "Direct answer — follow the relevant User Guide section.",
   "cards": [
    "KC-040"
-  ]
+  ],
+  "customAnswer": "Campus Card services are free. The only charge is RMB 20 for a replacement card if your card is lost or damaged. The first student card is free.",
+  "customOnly": true
  },
  {
   "id": "Q094",
@@ -1491,7 +1581,9 @@
   "strategy": "Direct answer — follow the relevant User Guide section.",
   "cards": [
    "KC-040"
-  ]
+  ],
+  "customAnswer": "You can contact the Campus Card Service Center at the service desks: Siping Campus 65987309; Jiading Campus 69584635; Huxi Campus 51030217. For general enquiries, 65987309 and 65989006 are also listed.",
+  "customOnly": true
  },
  {
   "id": "Q095",
@@ -1509,7 +1601,7 @@
   "cards": [
    "KC-040"
   ],
-  "customAnswer": "You can get help at a Campus Card service desk or by phone. Campus Card service desks: Siping Campus — first floor, General Affairs Hall, 65987309; Jiading Campus — first floor, General Affairs Hall, Building F, 69584635; Huxi Campus — Room 225, Administration Building, 51030217. The guide also lists 65987309 and 65989006 for enquiries. Check the latest university information before visiting.",
+  "customAnswer": "You can get help at a Campus Card service desk or by phone. Service desks: Siping Campus — first floor, General Affairs Hall, 65987309; Jiading Campus — first floor, General Affairs Hall, Building F, 69584635; Huxi Campus — Room 225, Administration Building, 51030217.",
   "customOnly": true
  },
  {
@@ -1529,7 +1621,7 @@
    "KC-040",
    "KC-009"
   ],
-  "customAnswer": "Yes. You can change your consumption password in person at a campus kiosk or at a Campus Card service desk (an authorized representative can also do it for you). Campus Card service desks: Siping Campus — first floor, General Affairs Hall, 65987309; Jiading Campus — first floor, General Affairs Hall, Building F, 69584635; Huxi Campus — Room 225, Administration Building, 51030217. Call 65989006 if you need help finding the right desk.",
+  "customAnswer": "Yes. You can change your consumption password in person at a campus kiosk or at a Campus Card service desk. Service desks: Siping Campus — first floor, General Affairs Hall, 65987309; Jiading Campus — first floor, General Affairs Hall, Building F, 69584635; Huxi Campus — Room 225, Administration Building, 51030217.",
   "customOnly": true
  },
  {
@@ -1580,7 +1672,7 @@
   "cards": [
    "KC-040"
   ],
-  "customAnswer": "The guide lists these Campus Card service desks: Siping Campus (first floor, General Affairs Hall, 65987309), Jiading Campus (first floor, General Affairs Hall, Building F, 69584635), and Huxi Campus (Room 225, Administration Building, 51030217). I can't tell which is closest to you; check the latest university information before visiting."
+  "customAnswer": "Campus Card service desks: Siping Campus (first floor, General Affairs Hall, 65987309), Jiading Campus (first floor, General Affairs Hall, Building F, 69584635), and Huxi Campus (Room 225, Administration Building, 51030217). I can't tell which is closest to you; check the latest university information before visiting."
  },
  {
   "id": "Q100",
@@ -1682,5 +1774,142 @@
   "rationale": "问题过于宽泛，可能涉及卡片状态/设备/权限/系统故障，不能直接套用某一解决方案",
   "strategy": "Human support escalation",
   "cards": []
+ },
+ {
+  "id": "T-MEALS",
+  "q": "Can I use my campus card to pay for meals in the dining hall?",
+  "chapter": 5,
+  "section": "5.1.1",
+  "level": "medium",
+  "cards": [
+   "KC-003"
+  ],
+  "customOnly": true,
+  "customAnswer": "Yes. You can use your Campus Card to pay for meals and groceries on campus, including in the canteen and dining hall. Meal payment is a normal daily use of the card.",
+  "rationale": "Guide lists canteen/daily payments; answer directly instead of a generic card intro."
+ },
+ {
+  "id": "T-REPLACE-TIME",
+  "q": "How long does it take to get a replacement campus card?",
+  "chapter": 6,
+  "section": "6.3",
+  "level": "medium",
+  "cards": [
+   "KC-033"
+  ],
+  "customOnly": true,
+  "customAnswer": "If you apply at a self-service card machine marked 学生专用, the machine issues the replacement card immediately (you may need to wait a few moments). If you apply at a Campus Card service desk, collection depends on the specific situation — please ask the desk for the exact time. The replacement fee is RMB 20, and the balance on the old card transfers automatically to the new card.",
+  "rationale": "Guide: self-service machine issues immediately; service desk timing not specified."
+ },
+ {
+  "id": "T-PHYSICAL",
+  "q": "Do I need to carry the physical card?",
+  "chapter": 3,
+  "section": "3.4",
+  "level": "medium",
+  "cards": [
+   "KC-013",
+   "KC-014",
+   "KC-018"
+  ],
+  "customOnly": true,
+  "customAnswer": "Not necessarily. You can add the NFC Virtual Campus Card to your phone (both iPhone and Android are supported) and use it for on-campus payments instead of carrying the physical card. Only one card can be the default for payments. Note that showers still require the physical card. Setup steps are below.",
+  "rationale": "User wants virtual card as phone alternative, not account closure or spending limit."
+ },
+ {
+  "id": "T-KIOSK-LOC",
+  "q": "where can i find the kiosks?",
+  "chapter": 8,
+  "section": "8",
+  "level": "high",
+  "cards": [
+   "KC-041"
+  ],
+  "customOnly": true,
+  "customAnswer": "Self-service kiosks are located at Siping, Hubei, Huxi, Jiading and Zhangwu campuses, including the Information Building, Comprehensive Service Hall, campus canteens, dormitory lobbies and Building F. They are open daily 05:30–23:00.",
+  "rationale": "Asking WHERE kiosks are, not how to recharge at one.",
+  "noCards": true
+ },
+ {
+  "id": "T-GRAD-REFUND",
+  "q": "can i get my money back after graduation?",
+  "chapter": 7,
+  "section": "7.1",
+  "level": "medium",
+  "cards": [
+   "KC-036",
+   "KC-039"
+  ],
+  "customOnly": true,
+  "customAnswer": "Yes. When you close your Campus Card account before leaving Tongji, the remaining balance can be refunded to a bank card in your own name. Apply online at https://yikatong.tongji.edu.cn (Personal Center > My Campus Card > Closure application), enter your bank details, and keep the card and linked phone number active until the refund arrives. The card stops working once you submit the application.",
+  "rationale": "Guide Section 7 covers closure and balance refund; do not send to hotline."
+ },
+ {
+  "id": "T-HISTORY",
+  "q": "I want to check my consumption history",
+  "chapter": 5,
+  "section": "5.3",
+  "level": "high",
+  "cards": [
+   "KC-028"
+  ],
+  "customOnly": true,
+  "customAnswer": "You can view your transaction history in the Tongji University Mobile Portal (WeChat) or on the web portal under My Campus Card > Transaction history. You can also filter by date, month or search and view a monthly spending summary. Steps are below.",
+  "rationale": "Asking how to CHECK transaction history, not how to change a password."
+ },
+ {
+  "id": "T-FORGOT-LUNCH",
+  "q": "i forget my card, can i still buy lunch?",
+  "chapter": 3,
+  "section": "3.4",
+  "level": "medium",
+  "cards": [
+   "KC-013",
+   "KC-014"
+  ],
+  "customOnly": true,
+  "customAnswer": "If you left your physical card behind but have set up the NFC Virtual Campus Card on your phone, you can still pay for meals with your phone. Only one card can be the default for payments. If you have not set up the virtual card, or your physical card is lost, report it lost to protect your balance — see the steps below. I don’t know how to answer this question. Please call the service hotline 65989006 for assistance.",
+  "rationale": "Forgot physical card => use phone virtual card; not a spending-limit question."
+ },
+ {
+  "id": "R-DOCUMENTS",
+  "q": "What documents do I need to bring to get my campus card?",
+  "chapter": 1,
+  "section": "6.3",
+  "level": "medium",
+  "cards": [
+   "KC-034"
+  ],
+  "customOnly": true,
+  "customAnswer": "Bring a valid identification document (such as your passport) with you. If you get your card at a self-service card machine, you will also need your student ID number.",
+  "rationale": "User: just bring a valid ID document."
+ },
+ {
+  "id": "R-VALIDITY",
+  "q": "How long is my campus card valid, and what happens when it expires before I graduate?",
+  "chapter": 2,
+  "section": "2.2",
+  "level": "medium",
+  "cards": [
+   "KC-004"
+  ],
+  "customOnly": true,
+  "customAnswer": "Your card’s validity is based on your enrollment status, academic status, expected graduation date and prescribed program duration as recorded in the University’s Academic Affairs Management System. The card automatically becomes invalid 60 days after graduation or completion of studies, including withdrawal. For details about your own validity period, please contact the university.",
+  "rationale": "Guide Section 2.2 states the validity rule; answer ."
+ },
+ {
+  "id": "R-WALLET",
+  "q": "Can I add my campus card to Apple Wallet or Google Pay, or do I have to carry the physical card?",
+  "chapter": 3,
+  "section": "3.4",
+  "level": "medium",
+  "cards": [
+   "KC-013",
+   "KC-015",
+   "KC-016"
+  ],
+  "customOnly": true,
+  "customAnswer": "Apple Wallet and Google Pay are not supported here. Instead, you can set up the NFC Virtual Campus Card on your phone (both iPhone and Android are supported) and use it for on-campus payments without carrying the physical card. The virtual card works in places such as canteens, supermarkets, the library, gates and campus buses; showers still require the physical card. Setup steps for your device are below.",
+  "rationale": "Guide Section 3.4 covers NFC virtual card setup on iPhone/Android."
  }
 ]

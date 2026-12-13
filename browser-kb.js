@@ -216,12 +216,63 @@
   /* Images grouped by channel for a structured section. */
   function imageGroupsForSections(sections) {
     var groups = [], byChannel = {};
+    /* The channel-image map is keyed at chapter level (e.g. "3.1"), while a
+       section may carry a full number ("3.1.2"). Walk up the dotted number
+       until a chapter key is found. Fall back to images embedded in the
+       section content when no channel map exists. */
+    function parentKeys(num) {
+      var parts = String(num || '').split('.'), out = [];
+      for (var n = parts.length; n >= 1; n--) out.push(parts.slice(0, n).join('.'));
+      return out;
+    }
+    function collectEmbedded(node, acc) {
+      if (!node) return;
+      if (typeof node === 'string') {
+        (node.match(/guide_images\/[\w.-]+\.(?:jpg|jpeg|png|webp)/g) || []).forEach(function (u) {
+          if (acc.indexOf(u) === -1) acc.push(u);
+        });
+      } else if (Array.isArray(node)) {
+        node.forEach(function (x) { collectEmbedded(x, acc); });
+      } else if (typeof node === 'object') {
+        Object.keys(node).forEach(function (k) {
+          if (k === 'images' || k === 'src') collectEmbedded(node[k], acc);
+          else if (node[k] && typeof node[k] === 'object') collectEmbedded(node[k], acc);
+        });
+      }
+    }
     (sections || []).forEach(function (s) {
-      var map = IMAGE_BY_SECTION_CHANNEL[s.sectionNum || s.num] || {};
-      Object.keys(map).forEach(function (ch) {
-        byChannel[ch] = byChannel[ch] || [];
-        (map[ch] || []).forEach(function (u) { if (byChannel[ch].indexOf(u) === -1) byChannel[ch].push(u); });
+      var secNum = s.sectionNum || s.num || '';
+      var map = null;
+      parentKeys(secNum).some(function (k) {
+        if (IMAGE_BY_SECTION_CHANNEL[k]) { map = IMAGE_BY_SECTION_CHANNEL[k]; return true; }
+        return false;
       });
+      var title = s.channelTitle || s.title || '';
+      var added = false;
+      if (map) {
+        var chs = Object.keys(map);
+        var match = null;
+        for (var i = 0; i < chs.length; i++) {
+          if (title && (title.indexOf(chs[i]) >= 0 || chs[i].indexOf(title) >= 0)) { match = chs[i]; break; }
+        }
+        var use = match ? [match] : chs;
+        use.forEach(function (ch) {
+          byChannel[ch] = byChannel[ch] || [];
+          (map[ch] || []).forEach(function (u) {
+            if (byChannel[ch].indexOf(u) === -1) byChannel[ch].push(u);
+          });
+          if ((map[ch] || []).length) added = true;
+        });
+      }
+      if (!added) {
+        var embedded = [];
+        collectEmbedded(s, embedded);
+        if (embedded.length) {
+          var ch2 = title || 'Steps';
+          byChannel[ch2] = byChannel[ch2] || [];
+          embedded.forEach(function (u) { if (byChannel[ch2].indexOf(u) === -1) byChannel[ch2].push(u); });
+        }
+      }
     });
     Object.keys(byChannel).forEach(function (ch) {
       if (byChannel[ch].length) groups.push({ channel: ch, images: byChannel[ch].slice(0, 4) });
@@ -331,7 +382,7 @@
       || /\bhow much\b.{0,20}\b(can|could)\b.{0,14}\b(i|we)\b.{0,14}\b(spend|use|pay|consume)\b/.test(t)
       || /\b(spend|use)\b.{0,24}\b(at once|per (?:day|time|use|meal)|in one go|daily|each time)\b/.test(t);
     if (functions && !lost && !topup && !balance) return 'Your Campus Card is both an ID and a payment card. Here is what you can use it for:';
-    if (types && !functions) return 'Tongji issues several types of campus cards. Here is what the guide says:';
+    if (types && !functions) return 'Tongji issues several types of campus cards:';
     if (limit && !lost && !replace && !topup && !balance) return 'Here is the spending limit for your Campus Card:';
     if (lost && !restore && !fee && !replace) return "I'm sorry — if you can't find your card, report it lost first to protect your balance. You can do it in several ways. Open a method below for the exact steps:";
     if (restore && lost) return 'Glad you found it! If you had reported it lost, you can restore it. Here are the ways:';
@@ -342,8 +393,8 @@
     if (virtual) return 'You can set up and use a virtual card. Here is how:';
     if (close) return 'You can close your campus card account. Here is how:';
     if (login) return 'You can sign in to the campus card portal. Here is how:';
-    if (desk) return 'Here are the service desk locations and contacts from the guide:';
-    return "Here's what the guide says — open a method below for the full steps:";
+    if (desk) return 'Here are the service desk locations and contacts:';
+    return "Here's how — open a method below for the full steps:";
   }
 
   /* Turn section titles into short friendly method names for the text answer. */
@@ -457,7 +508,7 @@
     return { score: score, level: item.level, section: item.section, q: item.q,
       rationale: item.rationale, chapter: item.chapter, id: item.id,
       strategy: item.strategy, faqCards: item.cards || null,
-      customAnswer: item.customAnswer || null, customOnly: !!item.customOnly };
+      customAnswer: item.customAnswer || null, customOnly: !!item.customOnly, noCards: !!item.noCards };
   }
 
   /* Match a user question against the human-labeled FAQ bank. Returns the
@@ -478,7 +529,7 @@
       var jac = overlap / (qw.size + ew.size - overlap);
       var contained = overlap / Math.min(qw.size, ew.size);
       var s = Math.max(jac, contained * 0.82);
-      if (s > (best ? best.score : 0)) best = { score: s, level: item.level, section: item.section, q: item.q, rationale: item.rationale, chapter: item.chapter, id: item.id, strategy: item.strategy, faqCards: item.cards || null, customAnswer: item.customAnswer || null, customOnly: !!item.customOnly };
+      if (s > (best ? best.score : 0)) best = { score: s, level: item.level, section: item.section, q: item.q, rationale: item.rationale, chapter: item.chapter, id: item.id, strategy: item.strategy, faqCards: item.cards || null, customAnswer: item.customAnswer || null, customOnly: !!item.customOnly, noCards: !!item.noCards };
     });
     return best && best.score >= minScore ? best : null;
   }
