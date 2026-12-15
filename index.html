@@ -531,17 +531,47 @@
     background:rgba(255,255,255,.5);overflow:hidden;
   }
   .guide-method-head{
-    display:flex;align-items:center;gap:8px;cursor:pointer;
-    font-family:var(--font-ui);font-size:12.5px;font-weight:500;color:var(--navy);
-    padding:10px 13px;user-select:none;
+    display:flex;align-items:flex-start;gap:9px;cursor:pointer;
+    font-family:var(--font-ui);padding:11px 14px;user-select:none;
   }
   .guide-method-head:hover{background:rgba(255,255,255,.5)}
-  .guide-arrow{color:var(--terra);font-size:11px;width:10px;flex:none}
-  .guide-method-count{
-    margin-left:auto;font-size:10px;font-weight:400;color:var(--muted);
+  .guide-arrow{color:var(--terra);font-size:11px;width:10px;flex:none;margin-top:5px}
+  .guide-head-main{flex:1;min-width:0}
+  .guide-heading{
+    display:block;font-family:var(--font-ui);font-size:15.5px;font-weight:500;
+    line-height:1.35;color:var(--navy);letter-spacing:-.01em;
+  }
+  .guide-subheading{
+    display:block;margin-top:3px;font-size:10.5px;font-weight:400;color:var(--muted);
     letter-spacing:var(--ls-caps);text-transform:uppercase;
   }
-  .guide-method-body{padding:2px 14px 12px}
+  .guide-method-body{padding:2px 14px 13px}
+  .guide-block{margin:10px 0 0}
+  .guide-intro{font-size:12.5px;line-height:1.6;color:var(--ink-2);margin:4px 0}
+  .guide-block-prereq{
+    background:rgba(85,110,130,.06);border:1px solid rgba(85,110,130,.18);
+    border-radius:4px;padding:8px 11px 9px;
+  }
+  .guide-block-prereq .guide-label{margin-top:0}
+  .guide-prereqs{margin:2px 0 0;padding-left:17px;font-size:12px;line-height:1.6;color:var(--ink-2)}
+  .guide-prereqs li{margin:2px 0}
+  .guide-block-result{
+    background:rgba(60,110,80,.07);border-left:3px solid #4b7a5c;
+    border-radius:2px;padding:8px 11px;
+  }
+  .guide-result-line{font-size:12.5px;line-height:1.6;color:var(--ink-2);margin:3px 0}
+  .guide-trouble{list-style:none;margin:3px 0 0;padding:0}
+  .guide-trouble-item{
+    position:relative;padding:5px 0 5px 18px;font-size:12px;line-height:1.55;
+    color:var(--ink-2);border-bottom:1px dashed rgba(23,21,15,.10);
+  }
+  .guide-trouble-item:last-child{border-bottom:0}
+  .guide-trouble-item:before{
+    content:"?";position:absolute;left:0;top:6px;width:13px;height:13px;line-height:13px;
+    text-align:center;border-radius:50%;font-size:9px;font-weight:500;
+    background:rgba(190,110,50,.16);color:#8a5320;
+  }
+  .guide-step .op,.guide-trouble-item .op{font-weight:600;color:var(--navy)}
   .guide-table{
     width:100%;border-collapse:collapse;margin:8px 0;font-size:11.5px;line-height:1.45;
     font-family:var(--font-ui);color:var(--ink-2);
@@ -555,7 +585,6 @@
     font-family:var(--font-ui);font-size:10px;font-weight:500;letter-spacing:var(--ls-caps);
     text-transform:uppercase;color:var(--muted);margin:10px 0 4px;
   }
-  .guide-prereqs{margin:0;padding-left:16px;font-size:12px;line-height:1.6;color:var(--ink-2)}
   .guide-steps{list-style:none;margin:0;padding:0;counter-reset:gs}
   .guide-step{position:relative;padding:6px 0 6px 30px;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
   .guide-step:before{
@@ -572,11 +601,19 @@
     font-family:var(--font-ui);font-size:12px;line-height:1.5;
     padding:8px 11px;margin-top:6px;border-left:3px solid;border-radius:2px;
   }
-  .callout.note{background:rgba(85,110,130,.08);border-color:#5a6e80;color:var(--ink-2)}
-  .callout.caution{background:rgba(190,110,50,.10);border-color:#b96e2e;color:#6d4118}
+  .callout.note{background:rgba(85,110,130,.08);border-color:#5a6e80;color:var(--ink-2);font-size:11.5px}
+  .callout.caution{
+    background:rgba(190,70,45,.10);border-color:#b5462d;border-left-width:4px;
+    color:#6d2b18;font-size:12px;
+  }
   .callout .callout-k{
     font-weight:500;font-size:10px;letter-spacing:var(--ls-caps);text-transform:uppercase;
     display:block;margin-bottom:2px;
+  }
+  .callout.caution .callout-k:before{
+    content:"!";display:inline-block;width:13px;height:13px;line-height:13px;
+    text-align:center;border-radius:50%;background:#b5462d;color:#fff;
+    font-size:9px;font-weight:500;margin-right:6px;
   }
   .fig-group{margin-top:12px;max-width:min(93%,var(--measure))}
   .fig-group-head{
@@ -585,15 +622,15 @@
     margin-bottom:6px;display:flex;align-items:center;gap:8px;
   }
   .fig-group-head:before{content:"";display:block;width:16px;height:1px;background:var(--terra);opacity:.6}
-  .fig-cell{position:relative}
+  .fig-cell{position:relative;max-width:340px}
+  /* Small dot marks an image without any figure number or caption text. */
   .fig-cap{
-    position:absolute;left:5px;bottom:5px;min-width:16px;height:16px;line-height:16px;
-    text-align:center;font-family:var(--font-ui);font-size:10px;color:#fff;
-    background:rgba(29,42,54,.82);border-radius:8px;padding:0 4px;
+    position:absolute;left:6px;bottom:6px;width:7px;height:7px;
+    border-radius:50%;background:rgba(29,42,54,.55);border:1px solid rgba(255,255,255,.75);
   }
   .msg .guide-figs{display:flex;flex-wrap:wrap;gap:8px;margin-top:0;max-width:min(93%,var(--measure))}
   .msg .guide-figs img{
-    display:block;width:100%;max-width:340px;height:auto;border:1px solid rgba(23,21,15,.12);
+    display:block;width:auto;max-width:100%;height:auto;border:1px solid rgba(23,21,15,.12);
     border-radius:3px;background:#fff;cursor:zoom-in;
   }
   .fig-missing{
@@ -1963,6 +2000,43 @@
     s = s.replace(/\n/g, '<br>');
     return s;
   }
+  /* Strip document-only artefacts that are meaningless inside a chat bubble:
+     figure references/captions, running footers and list bullets. The guide's
+     own wording and Chinese UI labels are kept verbatim. */
+  function guideClean(s) {
+    return String(s == null ? '' : s)
+      .replace(/\s*\(Figure\s+[\d.]+(?:-\d+)?\s*\)/gi, '')
+      .replace(/^\s*Figure\s+[\d.]+(?:-\d+)?\s*:\s*/i, '')
+      .replace(/^\s*TONGJI CAMPUS CARD\s*·\s*[\d.]+\s*$/i, '')
+      .replace(/^\s*[•·]\s*/, '')
+      .trim();
+  }
+  /* PREREQUISITES live in the intro prose rather than in a dedicated field.
+     Pull only clearly-marked prerequisite sentences out, leave the rest as
+     introduction - never invent content. */
+  function guidePrereqs(lines) {
+    var intro = [], pre = [];
+    (lines || []).forEach(function (line) {
+      var s = guideClean(line);
+      if (!s || /^Table\s+\d/i.test(s)) return;
+      var parts = s.split(/\.\s+/), kept = [];
+      parts.forEach(function (t, i) {
+        var v = t.trim() + (i < parts.length - 1 ? '.' : '');
+        if (!v) return;
+        if (/^(Before\b|To use\b|You (?:will|must|need)\b|Make sure\b|Prepare\b|Ensure\b)/i.test(v) ||
+            /\bbefore starting\b|\byou need your\b/i.test(v)) pre.push(v);
+        else kept.push(v);
+      });
+      if (kept.length) intro.push(kept.join(' '));
+    });
+    return { intro: intro, prereqs: pre };
+  }
+  /* Bold the leading action verb of a step so verbs read as step titles. */
+  function guideOpRich(text) {
+    return renderRich(text).replace(
+      /^(\s*)(Open|Tap|Type|Select|Choose|Enter|Confirm|Go|Bring|Paste|Search|Swipe|Click|Press|Scan|Check|Return|Set|Log|Sign|Apply|Restore|Report|Complete|Use|Wait|Read|Verify|Take|Keep|Find|Repeat|Add|Remove|Close|View|Access|Adjust|Understand)\b/i,
+      '$1<strong class="op">$2</strong>');
+  }
   function openLightbox(src) {
     var box = document.getElementById('figLightbox');
     if (!box) {
@@ -2015,7 +2089,6 @@
       img.src = src;
       img.addEventListener('click', function () { openLightbox(src); });
       var cap = el('span', 'fig-cap');
-      cap.textContent = String(idx + 1);
       cell.appendChild(img); cell.appendChild(cap);
       figs.appendChild(cell);
     });
@@ -2026,7 +2099,7 @@
     if (!items || !items.length) return;
     var box = el('div', 'callouts');
     items.forEach(function (item) {
-      var str = typeof item === 'string' ? item : (item.text || '');
+      var str = guideClean(typeof item === 'string' ? item : (item.text || ''));
       var km = str.match(/^(Note|Caution|Important|Warning)\s*:\s*([\s\S]*)$/i);
       var kind = (typeof item !== 'string' && item.kind) || (km ? km[1].toLowerCase() : 'note');
       var body = km ? km[2] : str;
@@ -2065,13 +2138,16 @@
     var arrow = el('span', 'guide-arrow');
     arrow.textContent = defaultOpen ? '▾' : '▸';
     head.appendChild(arrow);
-    head.appendChild(document.createTextNode(methodName(sec)));
+    /* Two-level heading: full section title, then the short method label. */
+    var main = el('div', 'guide-head-main');
+    main.appendChild(el('span', 'guide-heading', guideClean(sec.channelTitle || sec.title || methodName(sec))));
     var count = (sec.steps || []).length;
-    var tblCount = (sec.tables || []).length;
-    var hc = el('span', 'guide-method-count');
-    if (count) hc.textContent = count + (count === 1 ? ' step' : ' steps');
-    else if (tblCount) hc.textContent = 'info';
-    if (count || tblCount) head.appendChild(hc);
+    var tblCount = (sec.tables || []).filter(function (r) { return r && r.length >= 2; }).length;
+    var sub = methodName(sec);
+    if (count) sub += ' · ' + count + (count === 1 ? ' step' : ' steps');
+    else if (tblCount) sub += ' · info';
+    main.appendChild(el('span', 'guide-subheading', sub));
+    head.appendChild(main);
     var body = el('div', 'guide-method-body');
     if (!defaultOpen) body.style.display = 'none';
     head.addEventListener('click', function () {
@@ -2090,52 +2166,101 @@
     });
     wrap.appendChild(head);
 
-    /* Intro prose (may hold addresses/phones for text-only sections). */
-    (sec.intro || []).forEach(function (line) {
-      if (/^Table\s+\d/i.test(line)) return;  // table caption is redundant with the rendered table
-      var p = el('div', 'guide-intro');
-      p.innerHTML = renderRich(line);
-      body.appendChild(p);
-    });
+    var pr = guidePrereqs(sec.intro);
+    /* Introduction */
+    if (pr.intro.length) {
+      var bIntro = el('div', 'guide-block');
+      pr.intro.forEach(function (line) {
+        var p = el('div', 'guide-intro');
+        p.innerHTML = renderRich(line);
+        bIntro.appendChild(p);
+      });
+      body.appendChild(bIntro);
+    }
+    /* PREREQUISITES - a distinct block, never mixed into the prose. */
+    var pre = (sec.prereqs || []).map(guideClean).filter(Boolean).concat(pr.prereqs);
+    if (pre.length) {
+      var bPre = el('div', 'guide-block guide-block-prereq');
+      bPre.appendChild(el('div', 'guide-label', 'Prerequisites'));
+      var ul = el('ul', 'guide-prereqs');
+      pre.forEach(function (x) { var li = el('li'); li.innerHTML = renderRich(x); ul.appendChild(li); });
+      bPre.appendChild(ul);
+      body.appendChild(bPre);
+    }
     /* Structured tables (e.g. Campus / Office / Phone, fee table). */
     (sec.tables || []).forEach(function (rows) {
-      if (!rows || rows.length < 2) return;
+      if (!rows || rows.length < 2) return;   // single-row figure captions are not tables
       var tbl = el('table', 'guide-table');
       var thead = el('thead');
       var hr = el('tr');
-      rows[0].forEach(function (cell) { var th = el('th'); th.innerHTML = renderRich(cell); hr.appendChild(th); });
+      rows[0].forEach(function (cell) { var th = el('th'); th.innerHTML = renderRich(guideClean(cell)); hr.appendChild(th); });
       thead.appendChild(hr); tbl.appendChild(thead);
       var tbody = el('tbody');
       rows.slice(1).forEach(function (row) {
         var tr = el('tr');
-        row.forEach(function (cell) { var td = el('td'); td.innerHTML = renderRich(cell); tr.appendChild(td); });
+        row.forEach(function (cell) { var td = el('td'); td.innerHTML = renderRich(guideClean(cell)); tr.appendChild(td); });
         tbody.appendChild(tr);
       });
       tbl.appendChild(tbody);
       body.appendChild(tbl);
     });
-    if (sec.cautions && sec.cautions.length) renderCallouts(body, sec.cautions);
+    /* STEPS - original order and numbering, images next to their own step. */
     if (sec.steps && sec.steps.length) {
+      var bSteps = el('div', 'guide-block');
+      bSteps.appendChild(el('div', 'guide-label', 'Steps'));
       var ol = el('ol', 'guide-steps');
-      /* Re-number sequentially so a source-docx numbering glitch (e.g. steps
-         starting at 2) never shows 2,3 instead of 1,2. */
       sec.steps.forEach(function (st, si) {
         var li = el('li', 'guide-step');
-        li.setAttribute('data-n', si + 1);
+        var n = Number(st.n) || si + 1;
+        li.setAttribute('data-n', n);
         var txt = el('span');
-        txt.innerHTML = renderRich(st.text);
+        txt.innerHTML = guideOpRich(guideClean(st.text));
         li.appendChild(txt);
         if (st.substeps && st.substeps.length) {
-          var sub = el('ul', 'guide-substeps');
-          st.substeps.forEach(function (s) { var sli = el('li'); sli.innerHTML = renderRich(s); sub.appendChild(sli); });
-          li.appendChild(sub);
+          var sub2 = el('ul', 'guide-substeps');
+          st.substeps.forEach(function (s) { var sli = el('li'); sli.innerHTML = renderRich(guideClean(s)); sub2.appendChild(sli); });
+          li.appendChild(sub2);
         }
         renderCallouts(li, st.notes);
-        renderImages(li, st.images, 'Step ' + st.n);
+        renderImages(li, st.images, 'Step ' + n);
         ol.appendChild(li);
       });
-      body.appendChild(ol);
+      bSteps.appendChild(ol);
+      body.appendChild(bSteps);
     }
+    /* RESULT */
+    var results = (sec.result || []).map(guideClean).filter(Boolean);
+    if (results.length) {
+      var bRes = el('div', 'guide-block');
+      bRes.appendChild(el('div', 'guide-label', 'Result'));
+      var rb = el('div', 'guide-block-result');
+      results.forEach(function (x) { var p = el('div', 'guide-result-line'); p.innerHTML = renderRich(x); rb.appendChild(p); });
+      bRes.appendChild(rb);
+      body.appendChild(bRes);
+    }
+    /* TROUBLESHOOTING - symptom and fix stay together in one item. */
+    var tr = (sec.troubleshooting || []).map(guideClean).filter(Boolean);
+    if (tr.length) {
+      var bTr = el('div', 'guide-block');
+      bTr.appendChild(el('div', 'guide-label', 'Troubleshooting'));
+      var tl = el('ul', 'guide-trouble');
+      tr.forEach(function (x) {
+        var li = el('li', 'guide-trouble-item');
+        var i = x.indexOf('. ');
+        if (i > 0 && i < 170) {
+          li.innerHTML = '<strong class="op">' + escHtml(x.slice(0, i + 1)) + '</strong> ' + renderRich(x.slice(i + 2));
+        } else {
+          li.innerHTML = renderRich(x);
+        }
+        tl.appendChild(li);
+      });
+      bTr.appendChild(tl);
+      body.appendChild(bTr);
+    }
+    /* Section-level NOTE and CAUTION last, so CAUTION is never mistaken
+       for ordinary prose or for a Note. */
+    if (sec.notes && sec.notes.length) renderCallouts(body, sec.notes);
+    if (sec.cautions && sec.cautions.length) renderCallouts(body, sec.cautions);
     wrap.appendChild(body);
     parent.appendChild(wrap);
   }
