@@ -1520,26 +1520,10 @@
         : 'Requirement: answer every question the user asked completely and naturally from the evidence, keeping necessary steps, conditions, cautions and limits.');
     var out = await a52Model(userText, onDelta, signal);
     if (out.degraded) {
-      /* Distinguish the real cause so the user knows what to fix instead of
-         seeing a generic "network or interface error" for an invalid key. */
-      var prefix;
-      if (out.reason === 'no_key') {
-        prefix = 'No API Key is configured, so a composed answer cannot be generated. Enter a valid campus AI Key in Settings and try again. Here is the relevant content from the campus card guide:\n\n';
-      } else if (out.reason === 'HTTP 403') {
-        prefix = 'The API Key is invalid or unauthorized (403), so a composed answer cannot be generated. Check or replace the Key in Settings. Here is the relevant content from the campus card guide:\n\n';
-      } else if (out.reason === 'timeout') {
-        prefix = 'The model service timed out, so a composed answer cannot be generated. Please try again shortly. Here is the relevant content from the campus card guide:\n\n';
-      } else if (out.reason === 'empty') {
-        prefix = 'The model service returned empty content, so a composed answer cannot be generated. Please try again shortly. Here is the relevant content from the campus card guide:\n\n';
-      } else if (/^HTTP /.test(out.reason || '')) {
-        prefix = 'The model service returned ' + out.reason + ', so a composed answer cannot be generated. Please try again shortly. Here is the relevant content from the campus card guide:\n\n';
-      } else {
-        prefix = 'Cannot connect to the model service (network or interface error). Please check your connection and try again. Here is the relevant content from the campus card guide:\n\n';
-      }
-      var fallback = prefix + ev.lines.slice(0, 14).map(function (l) { return l.replace(/^- \[[^\]]+\]\s*/, '• '); }).join('\n');
-      if (partial) fallback += '\n\nThe above covers only the parts with evidence; the remaining parts cannot be confirmed from the guide.';
-      await a52Emit(fallback, onDelta);
-      return { ok: true, status: 200, data: a52Meta(fallback, guideIds) };
+      /* When the model is unavailable the structured guide cards ARE the
+         answer. Emit no plain-text fallback so the same evidence is not
+         shown twice and no misleading error notice appears in the bubble. */
+      return { ok: true, status: 200, data: a52Meta('', guideIds) };
     }
     return { ok: true, status: 200, data: a52Meta(out.text, guideIds) };
   }
@@ -1994,9 +1978,11 @@
   function addBot(text, label, imageGroups, flatImages, notes, sections) {
     var m = el('div', 'msg');
     m.appendChild(el('span', 'who name', 'CardJi'));
-    var p = el('p');
-    p.innerHTML = renderRich(text);
-    m.appendChild(p);
+    if (text) {
+      var p = el('p');
+      p.innerHTML = renderRich(text);
+      m.appendChild(p);
+    }
     appendExtras(m, label, imageGroups, flatImages, notes, sections);
     log.appendChild(m); revealMsg(m); scroll();
   }
@@ -2220,7 +2206,8 @@
         throw new Error(msg);
       }
       var text = accumulated || res.data.answer || '';
-      if (!text) throw new Error('Empty answer from API');
+      var hasGuideCards = !!(res.data.a52 && (res.data.sections || []).length);
+      if (!text && !hasGuideCards) throw new Error('Empty answer from API');
       lastHistoryTurns = res.data.historyTurns || lastHistoryTurns;
       var cards = res.data.cards || [];
       /* A5.2: never show scope/evidence ids, card ids, tier or turn counters.
