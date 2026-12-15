@@ -1332,11 +1332,16 @@
     '使用自然、清晰、简洁的中文回答。'
   ].join('\n');
 
-  function a52Meta(text) {
-    /* No step cards, no internal diagnostics in the user-visible meta. */
+  function a52Meta(text, ids) {
+    /* Keep the guide's structured content (step cards, prereqs, tables,
+       Note/Caution callouts and images) - that is user-facing guide content,
+       NOT internal diagnostics. Only A5.2 ids / tier / turn counters are
+       suppressed from what the user sees. */
+    var guide = localMeta(ids || [], 'a52', text);
     return {
       answer: text, cards: [], tier: 'a52', a52: true, verbatim: false,
-      images: [], imageGroups: [], notes: [], sections: [],
+      images: guide.images, imageGroups: guide.imageGroups,
+      notes: guide.notes, sections: guide.sections,
       historyTurns: lastHistoryTurns, usage: null
     };
   }
@@ -1484,6 +1489,9 @@
       rec = W.CardjiDecisionReconciler.reconcile({ baseDecision: dec, coverageResult: cov }, {});
     } catch (e) { return null; }
     if (!rec || !rec.finalDecision) return null;
+    /* Ids accepted by the decision chain drive the structured user-guide
+       rendering (step cards, prereqs, tables, Note/Caution, images). */
+    var guideIds = (dec && dec.selectedKnowledgeIds) || [];
 
     if (rec.finalDecision === 'clarify') {
       var ct = a52ClarifyText(dec.clarification);
@@ -1512,15 +1520,28 @@
         : '要求：依据证据完整、自然地回答用户提出的每一个问题，保留必要的步骤、条件、注意事项和限制。');
     var out = await a52Model(userText, onDelta, signal);
     if (out.degraded) {
-      var prefix = out.reason === 'no_key'
-        ? '当前未配置 API Key，暂时无法生成整理后的回答。以下是校园卡指南中的相关内容：\n\n'
-        : '暂时无法连接模型服务（网络或接口异常），以下是校园卡指南中的相关内容：\n\n';
+      /* Distinguish the real cause so the user knows what to fix instead of
+         seeing a generic "network or interface error" for an invalid key. */
+      var prefix;
+      if (out.reason === 'no_key') {
+        prefix = '当前未配置 API Key，暂时无法生成整理后的回答。请在页面设置中填入有效的校园 AI Key 后重试。以下是校园卡指南中的相关内容：\n\n';
+      } else if (out.reason === 'HTTP 403') {
+        prefix = 'API Key 无效或未被授权（403），暂时无法生成整理后的回答。请在页面设置中检查或更换 Key。以下是校园卡指南中的相关内容：\n\n';
+      } else if (out.reason === 'timeout') {
+        prefix = '模型服务响应超时，暂时无法生成整理后的回答，请稍后重试。以下是校园卡指南中的相关内容：\n\n';
+      } else if (out.reason === 'empty') {
+        prefix = '模型服务返回了空内容，暂时无法生成整理后的回答，请稍后重试。以下是校园卡指南中的相关内容：\n\n';
+      } else if (/^HTTP /.test(out.reason || '')) {
+        prefix = '模型服务返回 ' + out.reason + '，暂时无法生成整理后的回答，请稍后重试。以下是校园卡指南中的相关内容：\n\n';
+      } else {
+        prefix = '暂时无法连接模型服务（网络或接口异常），请检查网络后重试。以下是校园卡指南中的相关内容：\n\n';
+      }
       var fallback = prefix + ev.lines.slice(0, 14).map(function (l) { return l.replace(/^- \[[^\]]+\]\s*/, '• '); }).join('\n');
       if (partial) fallback += '\n\n以上仅为有依据的部分，其余部分目前无法从指南中确认。';
       await a52Emit(fallback, onDelta);
-      return { ok: true, status: 200, data: a52Meta(fallback) };
+      return { ok: true, status: 200, data: a52Meta(fallback, guideIds) };
     }
-    return { ok: true, status: 200, data: a52Meta(out.text) };
+    return { ok: true, status: 200, data: a52Meta(out.text, guideIds) };
   }
 
   async function askBackend(q, onDelta, signal) {
