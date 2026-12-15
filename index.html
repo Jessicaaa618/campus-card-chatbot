@@ -594,8 +594,21 @@
   }
   .guide-substeps{margin:4px 0 0;padding-left:4px;list-style:none}
   .guide-substeps li{font-size:12px;line-height:1.5;color:var(--ink-2);opacity:.9;padding:1px 0}
-  .guide-step .guide-figs{margin-top:7px}
-  .guide-step .callouts{margin-top:6px}
+  /* Images and notes inside a step are children of THAT step: stack images
+     vertically so a 5-image step never looks like one anonymous pile, and
+     give step callouts a left rail tying them to their own step. */
+  .msg .guide-step .guide-figs{margin-top:8px;flex-direction:column;gap:10px;align-items:flex-start}
+  .msg .guide-step .guide-figs .fig-cell{width:100%}
+  .msg .guide-step .callouts{
+    margin-top:7px;padding-left:9px;border-left:2px solid rgba(90,110,128,.4);
+  }
+  /* Short, small caption that tells which step a strip of images belongs to.
+     Never a figure number, never a long document caption. */
+  .fig-step-note{
+    font-family:var(--font-ui);font-size:11px;line-height:1.45;color:var(--muted);
+    margin:8px 0 2px;padding-left:9px;border-left:2px solid rgba(169,106,74,.55);
+    max-width:min(93%,var(--measure));
+  }
   .msg .callouts{margin-top:10px;max-width:min(93%,var(--measure))}
   .callout{
     font-family:var(--font-ui);font-size:12px;line-height:1.5;
@@ -2008,8 +2021,11 @@
      own wording and Chinese UI labels are kept verbatim. */
   function guideClean(s) {
     return String(s == null ? '' : s)
-      .replace(/\s*\(Figure\s+[\d.]+(?:-\d+)?\s*\)/gi, '')
-      .replace(/^\s*Figure\s+[\d.]+(?:-\d+)?\s*:\s*/i, '')
+      /* Strip both single and grouped figure references, e.g.
+         "(Figure 4.1-1)" and "(Figures 6.1-7 and 6.1-8)". The user guide was
+         written as a document; figure numbers must not read as step numbers. */
+      .replace(/\s*\((?:Figures?|Fig\.?)\s+[\d.]+(?:-\d+)?(?:\s*(?:and|to|,|–|-)\s*(?:Figures?\s+)?[\d.]+(?:-\d+)?)*\s*\)/gi, '')
+      .replace(/^\s*(?:Figures?|Fig\.?)\s+[\d.]+(?:-\d+)?\s*:\s*/i, '')
       .replace(/^\s*TONGJI CAMPUS CARD\s*·\s*[\d.]+\s*$/i, '')
       .replace(/^\s*[•·]\s*/, '')
       .trim();
@@ -2065,8 +2081,12 @@
   }
 
   /* Render a strip of step images (click to zoom). */
-  function renderImages(parent, urls, alt) {
+  function renderImages(parent, urls, alt, stepNote) {
     if (!urls || !urls.length) return;
+    /* For a multi-image step, say which step the strip belongs to. Repeated
+       here because the step text can scroll out of view above a tall image
+       stack; no figure numbers and no invented captions. */
+    if (stepNote) parent.appendChild(el('div', 'fig-step-note', stepNote));
     var figs = el('div', 'guide-figs');
     urls.forEach(function (src, idx) {
       var cell = el('div', 'fig-cell');
@@ -2190,6 +2210,28 @@
       bPre.appendChild(ul);
       body.appendChild(bPre);
     }
+    /* Section-level CAUTION comes BEFORE the steps, as a warning should.
+       Step-owned notes are rendered inside their own <li> below and are
+       deliberately NOT repeated here. */
+    if (sec.cautions && sec.cautions.length) renderCallouts(body, sec.cautions);
+    /* Only notes that belong to no particular step remain at section level.
+       sec.notes is mostly a duplicate of st.notes in the source data. */
+    var stepNoteTexts = {};
+    (sec.steps || []).forEach(function (st) {
+      (st.notes || []).forEach(function (n) {
+        stepNoteTexts[typeof n === 'string' ? n : (n.text || '')] = 1;
+      });
+    });
+    var sectionOnlyNotes = (sec.notes || []).filter(function (n) {
+      var t = typeof n === 'string' ? n : (n.text || '');
+      return !stepNoteTexts[t];
+    });
+    if (sectionOnlyNotes.length) {
+      var bNotes = el('div', 'guide-block');
+      bNotes.appendChild(el('div', 'guide-label', 'Notes'));
+      renderCallouts(bNotes, sectionOnlyNotes);
+      body.appendChild(bNotes);
+    }
     /* Structured tables (e.g. Campus / Office / Phone, fee table). */
     (sec.tables || []).forEach(function (rows) {
       if (!rows || rows.length < 2) return;   // single-row figure captions are not tables
@@ -2225,7 +2267,15 @@
           li.appendChild(sub2);
         }
         renderCallouts(li, st.notes);
-        renderImages(li, st.images, 'Step ' + n);
+        /* A step with several images gets its own short caption so the strip
+           is never an anonymous pile of screenshots. */
+        var figNote = '';
+        if ((st.images || []).length > 1) {
+          var stText = guideClean(st.text);
+          if (stText.length > 110) stText = stText.slice(0, 110).replace(/\s+\S*$/, '') + '…';
+          figNote = 'Step ' + n + ' · ' + stText;
+        }
+        renderImages(li, st.images, 'Step ' + n, figNote);
         ol.appendChild(li);
       });
       bSteps.appendChild(ol);
@@ -2260,10 +2310,6 @@
       bTr.appendChild(tl);
       body.appendChild(bTr);
     }
-    /* Section-level NOTE and CAUTION last, so CAUTION is never mistaken
-       for ordinary prose or for a Note. */
-    if (sec.notes && sec.notes.length) renderCallouts(body, sec.notes);
-    if (sec.cautions && sec.cautions.length) renderCallouts(body, sec.cautions);
     wrap.appendChild(body);
     parent.appendChild(wrap);
   }
