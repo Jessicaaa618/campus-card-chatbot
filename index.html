@@ -1369,7 +1369,7 @@
     'Answer in natural, clear, concise English.'
   ].join('\n');
 
-  function a52Meta(text, ids) {
+  function a52Meta(text, ids, outcome) {
     /* Keep the guide's structured content (step cards, prereqs, tables,
        Note/Caution callouts and images) - that is user-facing guide content,
        NOT internal diagnostics. Only A5.2 ids / tier / turn counters are
@@ -1377,6 +1377,9 @@
     var guide = localMeta(ids || [], 'a52', text);
     return {
       answer: text, cards: [], tier: 'a52', a52: true, verbatim: false,
+      /* Decision outcome drives the mascot's mood / speech bubble in send().
+         'abstain' = no answer from the guide -> sad pose + "Oops!" bubble. */
+      outcome: outcome || 'answer',
       images: guide.images, imageGroups: guide.imageGroups,
       notes: guide.notes, sections: guide.sections,
       historyTurns: lastHistoryTurns, usage: null
@@ -1515,7 +1518,7 @@
            keyword-matched guess from the legacy path. */
         var noHit = 'Sorry, I cannot confirm this from the Tongji University campus card guide. I will not guess or add unverified information. For further help, please contact the campus card service desk.';
         await a52Emit(noHit, onDelta);
-        return { ok: true, status: 200, data: a52Meta(noHit) };
+        return { ok: true, status: 200, data: a52Meta(noHit, [], 'abstain') };
       }
       kctx = W.CardjiContext.buildContext(pool, {});
       dec = W.CardjiAnswerPolicy.decide(q, pool, kctx, {});
@@ -1533,19 +1536,19 @@
     if (rec.finalDecision === 'clarify') {
       var ct = a52ClarifyText(dec.clarification);
       await a52Emit(ct, onDelta);
-      return { ok: true, status: 200, data: a52Meta(ct) };
+      return { ok: true, status: 200, data: a52Meta(ct, [], 'clarify') };
     }
     if (rec.finalDecision === 'abstain') {
       var at = a52AbstainText(rec);
       await a52Emit(at, onDelta);
-      return { ok: true, status: 200, data: a52Meta(at) };
+      return { ok: true, status: 200, data: a52Meta(at, [], 'abstain') };
     }
 
     var ev = a52Evidence(rec, cov, kctx, dec);
     if (!ev.lines.length) {
       var nt = a52AbstainText(rec);
       await a52Emit(nt, onDelta);
-      return { ok: true, status: 200, data: a52Meta(nt) };
+      return { ok: true, status: 200, data: a52Meta(nt, [], 'abstain') };
     }
     var partial = rec.finalDecision === 'partial';
     var userText = 'User question: ' + q + '\n\n'
@@ -1560,9 +1563,9 @@
       /* When the model is unavailable the structured guide cards ARE the
          answer. Emit no plain-text fallback so the same evidence is not
          shown twice and no misleading error notice appears in the bubble. */
-      return { ok: true, status: 200, data: a52Meta('', guideIds) };
+      return { ok: true, status: 200, data: a52Meta('', guideIds, 'degraded') };
     }
-    return { ok: true, status: 200, data: a52Meta(out.text, guideIds) };
+    return { ok: true, status: 200, data: a52Meta(out.text, guideIds, partial ? 'partial' : 'answer') };
   }
 
   async function askBackend(q, onDelta, signal) {
@@ -2336,13 +2339,17 @@
       lastHistoryTurns = res.data.historyTurns || lastHistoryTurns;
       var cards = res.data.cards || [];
       /* A5.2: never show scope/evidence ids, card ids, tier or turn counters.
-         Loading states and error banners below are kept unchanged. */
+         Loading states and error banners below are kept unchanged.
+         The decision outcome is carried through so send() can restore the
+         mascot's sad pose and "Oops!" bubble when the guide cannot answer,
+         instead of always showing the happy/idle "Aha!" state. */
       var label = 'CardJi · 校园卡指南';
+      var answered = (res.data.outcome || 'answer') !== 'abstain';
       return {
         text: text,
         a52: !!res.data.a52,
-        hit: true,
-        live: true,
+        hit: answered,
+        live: answered,
         stopped: false,
         label: label,
         images: res.data.images || [],
@@ -2495,7 +2502,11 @@
       }
       stream.update(accumulated);
     }, activeController.signal);
-    var wait = Math.max(0, 250 - (Date.now() - started));
+    /* The local decision chain resolves in tens of milliseconds. Hold the
+       thinking state briefly so the typing dots, "One moment" bubble,
+       Thinking pill and mascot thinking pose/particles are actually visible
+       before the answer replaces them. */
+    var wait = Math.max(0, 900 - (Date.now() - started));
     if (wait) await new Promise(function (resolve) { setTimeout(resolve, wait); });
 
     var finalNode;
