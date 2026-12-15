@@ -534,6 +534,357 @@
     return best && best.score >= minScore ? best : null;
   }
 
+  /* ==================================================================
+   * A2: FAQ candidate retrieval - an independent evidence channel.
+   *
+   * faqMatch() above stays untouched: it answers "which labeled question is
+   * closest, and what tier does that imply". matchFAQCandidates() answers a
+   * different question: "which labeled questions are credible expressions of
+   * what the user asked, what cards do they point at, and where is the
+   * evidence weak or ambiguous". No tier, no final answer, no card choice.
+   *
+   * Three defects of the lexical score are addressed:
+   *   1. contained = overlap / min(|q|,|e|) reaches 1.0 for a one-word
+   *      fragment of a long question ("password" ~ "How can I change my
+   *      inquiry password?"), so s = 0.82 without evidence.
+   *   2. No inflection folding: "used" never meets "use", so a wrong entry
+   *      that happens to repeat the surface form wins.
+   *   3. Word overlap cannot tell "change" from "reset", "lost" from "found",
+   *      "top up" from "check balance" - the intent axis is what separates
+   *      the near-duplicate entries in this bank.
+   * Raw legacy scores are kept alongside the adjusted ones so both can be
+   * compared; FAQ `level` is carried as annotation metadata only.
+   * ================================================================== */
+
+  /* Conservative inflection folding, applied to query AND entry, so it can
+     only ever create a symmetric match. */
+  var A2_IRREGULAR = {
+    lost: 'lose', losing: 'lose', found: 'find', paid: 'pay', spent: 'spend',
+    broke: 'break', broken: 'break', taken: 'take', made: 'make', left: 'leave',
+    went: 'go', gone: 'go', done: 'do', seen: 'see', gave: 'give',
+    has: 'have', had: 'have', was: 'be', were: 'be', is: 'be', are: 'be', am: 'be',
+    /* Short roots the suffix rules cannot reach ("use" is 3 chars, so the
+       trailing-e rule does not fire and "used" only strips to 4 chars). */
+    use: 'use', used: 'use', using: 'use', uses: 'use',
+    apply: 'apply', applied: 'apply', applying: 'apply', applies: 'apply',
+    pay: 'pay', paying: 'pay', pays: 'pay',
+    buy: 'buy', bought: 'buy', buying: 'buy',
+    try: 'try', tried: 'try', trying: 'try'
+  };
+  function a2fold(w) {
+    if (A2_IRREGULAR[w]) return A2_IRREGULAR[w];
+    var b = w;
+    if (b.length > 4 && /ies$/.test(b)) b = b.slice(0, -3) + 'y';
+    else if (b.length > 4 && /(ches|shes|sses|xes|zes)$/.test(b)) b = b.slice(0, -2);
+    else if (b.length > 3 && /s$/.test(b) && !/ss$/.test(b)) b = b.slice(0, -1);
+    else if (b.length > 5 && /ing$/.test(b)) {
+      b = b.slice(0, -3);
+      if (/([bdgklmnprstvz])\1$/.test(b)) b = b.slice(0, -1);
+    } else if (b.length > 4 && /ed$/.test(b)) {
+      b = b.slice(0, -2);
+      if (/([bdgklmnprstvz])\1$/.test(b)) b = b.slice(0, -1);
+    }
+    if (b.length > 3 && /e$/.test(b)) b = b.slice(0, -1);
+    return b;
+  }
+  function a2tokenize(text) {
+    var raw = tokens(text), arr = [], set = new Set();
+    for (var i = 0; i < raw.length; i++) {
+      var w = a2fold(raw[i]);
+      if (!w) continue;
+      arr.push(w);
+      if (!set.has(w)) set.add(w);
+    }
+    /* Canonical intent tokens: "payment password" and the bank's
+       "consumption password" are the same thing, but share no word. Adding
+       the axis value as a token lets the two meet without a synonym table.
+       A one-word question gets none: one word plus its own axis label is not
+       two pieces of evidence. */
+    if (set.size >= 2) {
+      var ax = a2axes(text);
+      for (var k in ax) {
+        if (!Object.prototype.hasOwnProperty.call(ax, k)) continue;
+        var t = 'ax:' + k + '=' + ax[k];
+        if (!set.has(t)) { set.add(t); arr.push(t); }
+      }
+    }
+    return { arr: arr, set: set };
+  }
+
+  /* Intent axes: the distinctions this bank actually contains near-duplicate
+     entries for. A value is only taken when the question states it; an axis
+     left unset on either side never conflicts. Values that lead to the same
+     answer are put in the same `groups` class, so "change" and "reset" a
+     password do not fight each other while "check my password" does. */
+  var A2_AXES = [
+    { id: 'password_op',
+      groups: { reset: 'modify', change: 'modify', check: 'read' },
+      values: [
+        ['reset', /\breset|forgot|forgotten|forget\b/],
+        ['change', /\b(change|changing|changed|modify|update)\b/],
+        ['check', /\b(check|know|see|find out|look up|what'?s|what is)\b[^.]{0,24}\b(password|pin)\b/]
+      ] },
+    { id: 'secret_kind',
+      values: [
+        ['payment_password', /\b(payment|pay|consume|consumption)\s+(password|pin)\b|\bpayment password\b/],
+        ['inquiry_pin', /\b(inquiry|inquiry|enquiry|query|viewing)\s+(password|pin)\b|\binquiry password\b/]
+      ] },
+    { id: 'card_state',
+      values: [
+        ['reactivate', /\breactivat|re-activat|unfreez|un-freez|turn\s+\w*\s*back on|enable again|resume\b/],
+        ['freeze', /\bfreez|suspend|deactivat|lock(ed)?\b/],
+        ['found', /\bfound|find it|turned up|recovered|got it back|get it back\b/],
+        ['lost', /\blost|losing|\blose\b|missing|gone|stolen|can'?t find\b/],
+        ['damaged', /\bdamag|broken|\bbroke\b|not working\b/]
+      ] },
+    { id: 'money_op',
+      values: [
+        ['refund', /\brefund|charged twice|double charge|money back|overcharg/],
+        ['balance', /\bbalance|how much .{0,16}\b(on|left)|remaining|left on\b/],
+        ['transaction', /\btransaction|record|history|statement|spent|spending\b/],
+        ['topup', /\btop ?up|recharge|add money|put money|deposit\b/]
+      ] },
+    { id: 'issuance',
+      values: [
+        ['collect', /\bcollect|pick up|pick it up\b/],
+        ['replace', /\breplace|replacement|another card|new card|new one\b/],
+        ['apply', /\bapply|application|register for|sign up\b/],
+        ['activate', /\bactivat/]
+      ] },
+    /* soft: the two values are both "about using the card", so a mismatch is
+       worth reporting but not worth hiding the candidate. */
+    { id: 'usage_mode', soft: true,
+      values: [
+        /* "what ... card ... for" is the functions question and must win
+           before the generic "can ... use" pattern grabs it. */
+        ['functions', /\bwhat\b[^.]{0,24}\bcard\b[^.]{0,16}\b(for|do|used)\b|\bfunctions?\b|\bwhat can i use\b/],
+        ['use_at', /\b(can|may|could)\b[^.]{0,24}\buse\b|\baccepted\b|\buse it (at|for|in)\b|\bpay (at|for|in)\b/]
+      ] },
+    { id: 'channel',
+      values: [
+        ['iphone', /\biphone|\bios\b|\bapple\b/],
+        ['android', /\bandroid|samsung|huawei|xiaomi|oppo|vivo|harmony/],
+        ['physical', /\bphysical|plastic|real card\b/]
+      ] },
+    { id: 'fee_type',
+      values: [
+        ['replacement_fee', /\b(replace|replacement|new card|new one|another)\b[^.]{0,32}\b(fee|cost|charge|price|free)\b|\b(fee|cost|charge|price)\b[^.]{0,24}\b(replace|replacement)\b/],
+        ['application_fee', /\b(apply|application|register|new student|first card)\b[^.]{0,32}\b(fee|cost|charge|price|free)\b|\b(fee|cost|charge|price)\b[^.]{0,24}\b(apply|application)\b/]
+      ] },
+    { id: 'op_mode',
+      groups: { method: 'ask', whether: 'ask', place: 'where', request: 'delegate' },
+      values: [
+        ['request', /\b(can|could|would) you\b[^.]{0,40}\b(for me|reset|fix|freeze|refund|report|check|cancel|close|do it)\b/],
+        ['place', /\b(where|which office|which building|office|service (center|centre|desk)|in person|go to|location|address|place on campus)\b/],
+        ['method', /\bhow (do|can|should|could) i\b|\bhow to\b|\bwhat do i\b|\bwhat should i\b/],
+        ['whether', /\bis it possible\b|\bam i able\b|\bdo i need\b/]
+      ] }
+  ];
+  function a2axes(text) {
+    var t = String(text || '').toLowerCase(), out = {};
+    for (var i = 0; i < A2_AXES.length; i++) {
+      var ax = A2_AXES[i];
+      for (var j = 0; j < ax.values.length; j++) {
+        if (ax.values[j][1].test(t)) { out[ax.id] = ax.values[j][0]; break; }
+      }
+    }
+    return out;
+  }
+  function a2conflicts(qa, ea) {
+    var out = [];
+    for (var i = 0; i < A2_AXES.length; i++) {
+      var ax = A2_AXES[i];
+      var qv = qa[ax.id], ev = ea[ax.id];
+      if (!qv || !ev) continue;
+      var qg = (ax.groups && ax.groups[qv]) || qv;
+      var eg = (ax.groups && ax.groups[ev]) || ev;
+      if (qg !== eg) out.push({ axis: ax.id, question: qv, faq: ev, soft: !!ax.soft });
+    }
+    return out;
+  }
+
+  /* Pre-built once per page load: 117 entries, token sets + axes + card map. */
+  var a2IndexCache = null;
+  function a2Index() {
+    if (a2IndexCache && a2IndexCache.length === FAQ.length) return a2IndexCache;
+    var out = [];
+    for (var i = 0; i < FAQ.length; i++) {
+      var f = FAQ[i];
+      var tk = a2tokenize(f.q || '');
+      var cards = (f.cards || []).slice();
+      out.push({
+        faqId: f.id, question: f.q, tokens: tk, axes: a2axes(f.q || ''),
+        level: f.level || null, section: f.section || null, chapter: f.chapter == null ? null : f.chapter,
+        knowledgeIds: cards, noCards: cards.length === 0, multiCard: cards.length > 1,
+        customAnswer: f.customAnswer || null, customOnly: !!f.customOnly,
+        rationale: f.rationale || null
+      });
+    }
+    a2IndexCache = out;
+    return out;
+  }
+
+  function a2score(qt, et) {
+    var qn = qt.set.size, en = et.set.size;
+    if (!qn || !en) return null;
+    var overlap = 0;
+    et.set.forEach(function (w) { if (qt.set.has(w)) overlap++; });
+    if (!overlap) return null;
+    var jac = overlap / (qn + en - overlap);
+    var covQ = overlap / qn;                       /* how much of the query is explained */
+    var covE = overlap / en;                       /* how much of the entry is explained */
+    var contLegacy = overlap / Math.min(qn, en);   /* shipped formula */
+    var exact = qn === en && overlap === qn;
+    /* Fragment guard. The shipped formula is overlap / min(|q|,|e|), so it
+       reaches 1.0 whenever one side is a subset of the other: "password" is
+       a "containment" of "How can I change my inquiry password?", and so is
+       the short generic entry inside a longer specific question. Both are
+       one-sided evidence. Requiring the overlap to be explained in both
+       directions keeps the signal and drops the artefact. */
+    var contA2 = exact ? 1 : covQ * covE;
+    var sLegacy = Math.max(jac, contLegacy * 0.82);
+    var sAdj = exact ? 1 : Math.max(jac, contA2 * 0.82);
+    return {
+      qn: qn, en: en, overlap: overlap,
+      jaccard: jac, coverageQuery: covQ, coverageEntry: covE,
+      containmentLegacy: contLegacy, containmentA2: contA2,
+      rawScore: sLegacy, adjustedScore: sAdj, exact: exact,
+      branchLegacy: jac >= contLegacy * 0.82 ? 'jaccard' : 'contained',
+      branchA2: jac >= contA2 * 0.82 ? 'jaccard' : 'contained'
+    };
+  }
+
+  /* FAQ candidate retrieval. Returns evidence only.
+   *
+   * options:
+   *   topK        max candidates (default 5)
+   *   minScore    optional floor on adjustedScore (default: no floor)
+   *   minRawScore optional floor on rawScore, for legacy comparison
+   *   includeBlocked keep intent-conflicting candidates at the tail (default true)
+   */
+  function matchFAQCandidates(question, options) {
+    options = options || {};
+    var topK = Math.floor(options.topK == null ? 5 : options.topK);
+    if (!(topK >= 1)) topK = 5;
+    var minScore = (typeof options.minScore === 'number' && isFinite(options.minScore)) ? options.minScore : null;
+    var minRaw = (typeof options.minRawScore === 'number' && isFinite(options.minRawScore)) ? options.minRawScore : null;
+    var includeBlocked = options.includeBlocked !== false;
+
+    var base = {
+      query: '', source: 'faq',
+      available: true, reason: null, candidates: [],
+      top1Score: null, top2Score: null, margin: null
+    };
+    var result;
+    try {
+      /* Everything, including reading the argument, sits inside the guard so
+         a bad caller input becomes retrieval_error instead of a throw. */
+      base.query = question == null ? '' : String(question);
+      if (!FAQ.length) {
+        base.available = false; base.reason = 'data_unavailable';
+        return base;
+      }
+      var q = base.query;
+      if (!q.trim()) { base.reason = 'no_candidates'; return base; }
+      var idx = a2Index();
+      var qt = a2tokenize(q);
+      var qAxes = a2axes(q);
+      var scored = [];
+      for (var i = 0; i < idx.length; i++) {
+        var e = idx[i];
+        var sc = a2score(qt, e.tokens);
+        if (!sc) continue;
+        if (minScore != null && sc.adjustedScore < minScore) continue;
+        if (minRaw != null && sc.rawScore < minRaw) continue;
+        var conf = a2conflicts(qAxes, e.axes);
+        var hard = false;
+        for (var ci = 0; ci < conf.length; ci++) if (!conf[ci].soft) hard = true;
+        scored.push({
+          entry: e, score: sc, levelMeta: e.level,
+          conflict: conf, blocked: hard
+        });
+      }
+      /* Order: usable evidence first, then by adjusted score; the legacy raw
+         score and entry id make the order deterministic on ties. */
+      scored.sort(function (a, b) {
+        if (a.blocked !== b.blocked) return a.blocked ? 1 : -1;
+        return (b.score.adjustedScore - a.score.adjustedScore)
+          || (b.score.coverageQuery - a.score.coverageQuery)
+          || (b.score.rawScore - a.score.rawScore)
+          || (a.entry.faqId < b.entry.faqId ? -1 : 1);
+      });
+      var kept = includeBlocked ? scored : scored.filter(function (x) { return !x.blocked; });
+      kept = kept.slice(0, topK);
+      var out = [];
+      for (var k = 0; k < kept.length; k++) {
+        var it = kept[k];
+        out.push({
+          faqId: it.entry.faqId,
+          rank: k + 1,
+          score: it.score.adjustedScore,
+          rawScore: it.score.rawScore,
+          exact: it.score.exact,
+          question: it.entry.question,
+          level: it.entry.level,               /* annotation, not confidence */
+          section: it.entry.section,
+          chapter: it.entry.chapter,
+          knowledgeIds: it.entry.knowledgeIds.slice(),
+          multiCard: it.entry.multiCard,
+          noCards: it.entry.noCards,
+          customAnswer: it.entry.customAnswer,
+          customOnly: it.entry.customOnly,
+          blocked: it.blocked,
+          blockedBy: it.conflict,
+          evidence: {
+            qn: it.score.qn, en: it.score.en, overlap: it.score.overlap,
+            jaccard: it.score.jaccard, coverageQuery: it.score.coverageQuery,
+            coverageEntry: it.score.coverageEntry,
+            containmentLegacy: it.score.containmentLegacy,
+            containmentA2: it.score.containmentA2,
+            branchLegacy: it.score.branchLegacy, branchA2: it.score.branchA2
+          }
+        });
+      }
+      result = base;
+      result.candidates = out;
+      var usable = out.filter(function (c) { return !c.blocked; });
+      if (usable.length) {
+        result.top1Score = usable[0].score;
+        result.top2Score = usable.length > 1 ? usable[1].score : null;
+        result.margin = usable.length > 1 ? usable[0].score - usable[1].score : null;
+      } else {
+        result.reason = 'no_usable_candidates';
+      }
+      var tie = false;
+      for (var m = 1; m < usable.length; m++) {
+        if (Math.abs(usable[m].score - usable[0].score) < 1e-9) { tie = true; break; }
+      }
+      result.ambiguous = !!(usable.length && (tie || usable[0].multiCard));
+      result.ambiguity = usable.length ? {
+        tie: tie,
+        multiCard: usable[0].multiCard,
+        noCards: usable[0].noCards,
+        intentConflict: usable[0].blockedBy.length > 0
+      } : null;
+      result.stats = {
+        faqTotal: FAQ.length, scanned: idx.length, matched: scored.length,
+        returned: out.length,
+        blocked: out.filter(function (c) { return c.blocked; }).length,
+        noCards: out.filter(function (c) { return c.noCards; }).length,
+        multiCard: out.filter(function (c) { return c.multiCard; }).length,
+        minScore: minScore
+      };
+      if (!out.length) result.reason = 'no_candidates';
+      return result;
+    } catch (err) {
+      return {
+        query: base.query, source: 'faq', available: false, reason: 'retrieval_error',
+        error: (err && err.name) || 'Error', candidates: [],
+        top1Score: null, top2Score: null, margin: null
+      };
+    }
+  }
+
   window.CardjiKB = {
     CARDS: CARDS,
     classifyRelevance: classifyRelevance,
@@ -541,6 +892,7 @@
     dormAccessFault: dormAccessFault,
     isMethodQuestion: isMethodQuestion,
     faqMatch: faqMatch,
+    matchFAQCandidates: matchFAQCandidates,
     FAQ: FAQ,
     friendlyMethods: friendlyMethods,
     scoreQuestion: scoreQuestion,

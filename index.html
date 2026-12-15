@@ -997,6 +997,13 @@
 <script src="understanding.js?v=12"></script>
 <script src="browser-kb.js?v=12"></script>
 <script src="semantic-engine.js?v=12"></script>
+<!-- A3 / A4.1 / A5.1a-c modules used by the real answer-decision chain (A5.2) -->
+<script src="knowledge-relations.js?v=13"></script>
+<script src="candidate-pool.js?v=13"></script>
+<script src="knowledge-context.js?v=13"></script>
+<script src="answer-policy.js?v=13"></script>
+<script src="evidence-coverage.js?v=13"></script>
+<script src="decision-reconciler.js?v=13"></script>
 
 <script>
 /* ---------------------------------------------------------------- ambient particles + trail */
@@ -1305,6 +1312,217 @@
     };
   }
 
+  /* ================================================================== *
+   * A5.2 real answer chain (existing modules only, no new architecture):
+   *   A3  CardjiPool.buildCandidatePool
+   *   A4.1 CardjiContext.buildContext
+   *   A5.1a CardjiAnswerPolicy.decide
+   *   A5.1b CardjiEvidenceCoverage.evaluate
+   *   A5.1c CardjiDecisionReconciler.reconcile
+   *   -> answer / partial / clarify / abstain -> model or fixed reply
+   * ================================================================== */
+  var A52_SYSTEM = [
+    '你是同济大学校园卡服务问答助手 CardJi。',
+    '只能依据下面提供的【知识库证据】回答，不得把模型自身知识当作校园卡政策依据。',
+    '不得补充证据中没有的具体信息：费用、金额、时间、地点、政策、办理条件、联系方式；不得改动证据中的数字、限额、中文界面标签和步骤顺序。',
+    '必须完整处理用户提出的多个问题或子问题，不得遗漏。',
+    '必须区分一般性政策说明与个人实时账户状态：知识库是静态指南，不含用户当前余额、挂失状态、消费记录或账户异常；遇到这类问题只能说明无法从指南确认，不得编造具体数值或状态，也不得把办理方法当作账户状态。',
+    '证据不充分或未覆盖的部分要明确说明无法确认，不要猜测，不要把部分答案包装成完整答案。',
+    '可以调整表达方式使回答自然，但不得改变事实；保留必要的操作步骤、条件、注意事项和限制。',
+    '使用自然、清晰、简洁的中文回答。'
+  ].join('\n');
+
+  function a52Meta(text) {
+    /* No step cards, no internal diagnostics in the user-visible meta. */
+    return {
+      answer: text, cards: [], tier: 'a52', a52: true, verbatim: false,
+      images: [], imageGroups: [], notes: [], sections: [],
+      historyTurns: lastHistoryTurns, usage: null
+    };
+  }
+
+  /* onDelta receives DELTAS (answer() accumulates them). */
+  async function a52Emit(text, onDelta) {
+    var p = 0;
+    while (p < text.length) {
+      var n = Math.min(text.length, p + 18);
+      onDelta(text.slice(p, n));
+      p = n;
+      await new Promise(function (r) { setTimeout(r, 6); });
+    }
+  }
+
+  function a52ClarifyText(clarification) {
+    var target = (clarification && clarification.target) || '';
+    if (/password/i.test(target)) {
+      return '请问你指的是哪一种密码：消费（支付）密码、查询密码，还是初始密码？这几种密码的修改方式不同，确认后我再给你具体步骤。';
+    }
+    if (/card fails|how the card/i.test(target)) {
+      return '请问卡片是在哪里、以什么方式无法使用（食堂刷卡机、校门闸机、图书馆自助设备，还是手机上的虚拟卡）？用的是实体卡还是虚拟卡，有没有出现提示信息？';
+    }
+    return '为了给你准确的答复，请先补充说明你具体指的是哪一种情况？';
+  }
+
+  function a52AbstainText(rec) {
+    var scopes = (rec && rec.blockedScopes) || [];
+    var personal = scopes.some(function (s) { return s && s.facet === 'personal_state'; });
+    var base = '抱歉，目前无法从同济大学校园卡指南中确认这个问题的答案。我不会猜测或补充未经证实的信息。';
+    if (personal) {
+      return '这个问题涉及你个人的实时账户状态（例如余额、是否已挂失、消费记录或账户异常）。CardJi 只接入了静态的校园卡指南，没有连接你的校园卡账户，因此无法确认这些实时信息，也不会给出具体余额、消费记录或账户状态。\n\n如果你想了解查询余额、挂失或消费记录的一般性办理方法，我可以说明；如需确认当前账户状态，建议咨询校园卡服务部门。';
+    }
+    return base + ' 如需进一步帮助，建议咨询校园卡服务部门。';
+  }
+
+  /* Build a compact, verifiable evidence block for the model. Only evidence
+     units the Reconciler accepted are used; internal ids are not exposed. */
+  function a52Evidence(rec, cov, kctx, dec) {
+    var wanted = {};
+    (rec.answerableScopes || []).concat(rec.partiallyAnswerableScopes || []).forEach(function (s) {
+      (s.evidenceIds || []).forEach(function (id) { wanted[id] = true; });
+    });
+    var label = {
+      answer: '卡片摘要', method_intro: '说明', method_note: '补充', result: '结果',
+      step: '步骤', step_note: '步骤说明', troubleshooting: '注意',
+      condition: '条件', exception: '例外', caution: '注意', section_note: '说明'
+    };
+    var seen = {}, lines = [], total = 0;
+    (cov.supportingEvidence || []).forEach(function (e) {
+      if (!wanted[e.evidenceId] || lines.length >= 70 || total > 14000) return;
+      var t = String(e.text || '').trim();
+      if (!t || seen[t]) return;
+      seen[t] = true; total += t.length;
+      lines.push('- [' + (label[e.sourceType] || '证据') + '] ' + t);
+    });
+    /* Selected card summaries are also guide content, kept when they add facts. */
+    (kctx.cards || []).forEach(function (c) {
+      if ((dec.selectedKnowledgeIds || []).indexOf(c.knowledgeId) === -1) return;
+      var t = String(c.answer || '').trim();
+      if (!t || seen[t] || lines.length >= 80 || total > 16000) return;
+      seen[t] = true; total += t.length;
+      lines.push('- [卡片摘要] ' + t);
+    });
+    var clause = function (s) { return s && s.clause ? String(s.clause).trim() : ''; };
+    var confirmed = (rec.answerableScopes || []).map(clause).filter(Boolean);
+    var missing = (rec.blockedScopes || []).concat(rec.partiallyAnswerableScopes || []).map(clause).filter(Boolean);
+    return { lines: lines, confirmed: confirmed, missing: missing };
+  }
+
+  /* Single model call with a hard timeout, abort propagation and graceful
+     degradation for network errors, API errors, empty replies and timeouts. */
+  async function a52Model(userText, onDelta, signal) {
+    var key = sessionKey();
+    if (!key) return { text: '', degraded: true, reason: 'no_key' };
+    var ctrl = new AbortController();
+    var timedOut = false;
+    var onOutsideAbort = function () { ctrl.abort(); };
+    if (signal) {
+      if (signal.aborted) { var e0 = new Error('aborted'); e0.name = 'AbortError'; throw e0; }
+      signal.addEventListener('abort', onOutsideAbort, { once: true });
+    }
+    var timer = setTimeout(function () { timedOut = true; ctrl.abort(); }, 20000);
+    var full = '';
+    try {
+      var r2 = await fetch(AI_BASE.replace(/\/$/, '') + '/chat/completions', {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+        body: JSON.stringify({
+          model: AI_MODEL, temperature: 0.2, max_tokens: 900, stream: true,
+          messages: [{ role: 'system', content: A52_SYSTEM }, { role: 'user', content: userText }]
+        })
+      });
+      if (!r2.ok) return { text: '', degraded: true, reason: 'HTTP ' + r2.status };
+      var rd = r2.body.getReader(), dec = new TextDecoder('utf-8'), buf = '';
+      while (true) {
+        var ch = await rd.read(); if (ch.done) break;
+        buf += dec.decode(ch.value, { stream: true });
+        var ni;
+        while ((ni = buf.indexOf('\n\n')) >= 0) {
+          var blk = buf.slice(0, ni); buf = buf.slice(ni + 2);
+          var dl = blk.split('\n').find(function (l) { return l.indexOf('data:') === 0; });
+          if (!dl) continue;
+          var pl = dl.slice(5).trim(); if (!pl || pl === '[DONE]') continue;
+          var j; try { j = JSON.parse(pl); } catch (e) { continue; }
+          var choice = j.choices && j.choices[0], delta = choice && (choice.delta || choice.message);
+          if (delta && typeof delta.content === 'string' && delta.content) {
+            full += delta.content; onDelta(delta.content);
+          }
+        }
+      }
+      if (!full.trim()) return { text: '', degraded: true, reason: 'empty' };
+      return { text: full, degraded: false, reason: null };
+    } catch (err) {
+      if (signal && signal.aborted) { var e = new Error('aborted'); e.name = 'AbortError'; throw e; }
+      return { text: '', degraded: true, reason: timedOut ? 'timeout' : 'network' };
+    } finally {
+      clearTimeout(timer);
+      if (signal) signal.removeEventListener('abort', onOutsideAbort);
+    }
+  }
+
+  async function decisionAnswer(q, onDelta, signal) {
+    var W = window;
+    if (!W.CardjiPool || !W.CardjiContext || !W.CardjiAnswerPolicy ||
+        !W.CardjiEvidenceCoverage || !W.CardjiDecisionReconciler) return null;
+    if (signal && signal.aborted) { var e0 = new Error('aborted'); e0.name = 'AbortError'; throw e0; }
+    var pool, kctx, dec, cov, rec;
+    try {
+      pool = await W.CardjiPool.buildCandidatePool(q, {});
+      if (!pool || !pool.available) return null; /* retrieval layer down -> legacy fallback */
+      if (!(pool.cards || []).length) {
+        /* Retrieval ran but found no card evidence: an honest abstain, not a
+           keyword-matched guess from the legacy path. */
+        var noHit = '抱歉，目前无法从同济大学校园卡指南中确认这个问题的答案。我不会猜测或补充未经证实的信息。 如需进一步帮助，建议咨询校园卡服务部门。';
+        await a52Emit(noHit, onDelta);
+        return { ok: true, status: 200, data: a52Meta(noHit) };
+      }
+      kctx = W.CardjiContext.buildContext(pool, {});
+      dec = W.CardjiAnswerPolicy.decide(q, pool, kctx, {});
+      cov = W.CardjiEvidenceCoverage.evaluate({
+        question: q, decision: dec, knowledgeIds: dec.selectedKnowledgeIds,
+        context: kctx, requestedScopes: dec.coverage.requestedScopes
+      }, {});
+      rec = W.CardjiDecisionReconciler.reconcile({ baseDecision: dec, coverageResult: cov }, {});
+    } catch (e) { return null; }
+    if (!rec || !rec.finalDecision) return null;
+
+    if (rec.finalDecision === 'clarify') {
+      var ct = a52ClarifyText(dec.clarification);
+      await a52Emit(ct, onDelta);
+      return { ok: true, status: 200, data: a52Meta(ct) };
+    }
+    if (rec.finalDecision === 'abstain') {
+      var at = a52AbstainText(rec);
+      await a52Emit(at, onDelta);
+      return { ok: true, status: 200, data: a52Meta(at) };
+    }
+
+    var ev = a52Evidence(rec, cov, kctx, dec);
+    if (!ev.lines.length) {
+      var nt = a52AbstainText(rec);
+      await a52Emit(nt, onDelta);
+      return { ok: true, status: 200, data: a52Meta(nt) };
+    }
+    var partial = rec.finalDecision === 'partial';
+    var userText = '用户问题：' + q + '\n\n'
+      + '已确认有充分证据、必须回答的部分：' + (ev.confirmed.length ? ev.confirmed.join('；') : '（见证据）') + '\n'
+      + '证据不足、必须明确说明无法确认的部分：' + (ev.missing.length ? ev.missing.join('；') : '（无）') + '\n\n'
+      + '【知识库证据（原文）】\n' + ev.lines.join('\n') + '\n\n'
+      + (partial
+        ? '要求：先回答有充分证据支持的部分，再明确指出无法确认的部分；不得忽略用户提出的其他子问题，不得把部分答案写成完整答案。'
+        : '要求：依据证据完整、自然地回答用户提出的每一个问题，保留必要的步骤、条件、注意事项和限制。');
+    var out = await a52Model(userText, onDelta, signal);
+    if (out.degraded) {
+      var prefix = out.reason === 'no_key'
+        ? '当前未配置 API Key，暂时无法生成整理后的回答。以下是校园卡指南中的相关内容：\n\n'
+        : '暂时无法连接模型服务（网络或接口异常），以下是校园卡指南中的相关内容：\n\n';
+      var fallback = prefix + ev.lines.slice(0, 14).map(function (l) { return l.replace(/^- \[[^\]]+\]\s*/, '• '); }).join('\n');
+      if (partial) fallback += '\n\n以上仅为有依据的部分，其余部分目前无法从指南中确认。';
+      await a52Emit(fallback, onDelta);
+      return { ok: true, status: 200, data: a52Meta(fallback) };
+    }
+    return { ok: true, status: 200, data: a52Meta(out.text) };
+  }
+
   async function askBackend(q, onDelta, signal) {
     /* Backend still available and no local KB -> use it (back-compat). */
     if (!LOCAL_KB) {
@@ -1349,14 +1567,26 @@
         onDelta(introText);
         return { ok: true, status: 200, data: localMeta([], 'intro', introText) };
       }
-      if (pre.action === 'offtopic') {
-        var nonsense = pre.reply || window.CardjiUnderstanding.HOTLINE;
+    }
+
+    /* A5.2 production path: the real A3/A4.1/A5.1a-c decision chain decides
+       the outcome first, then generates the answer (or a fixed clarify /
+       abstain / partial reply). The legacy triage below is only a fallback
+       when the chain itself is unavailable. */
+    var decided = await decisionAnswer(q, onDelta, signal);
+    if (decided) return decided;
+
+    /* Clear nonsense only reaches the legacy reply when the chain is down. */
+    if (window.CardjiUnderstanding) {
+      var pre2 = window.CardjiUnderstanding.understand(q);
+      if (pre2.action === 'offtopic') {
+        var nonsense = pre2.reply || window.CardjiUnderstanding.HOTLINE;
         onDelta(nonsense);
         return { ok: true, status: 200, data: localMeta([], 'low', nonsense) };
       }
     }
 
-    /* ---- offline semantic understanding (bundled MiniLM model) ----
+    /* ---- legacy fallback (offline semantic understanding, MiniLM model) ----
        Encode the question by MEANING and find the closest labeled question.
        No key, no network, no cost. First use loads the local model (~23 MB).
        The LLM path below is only a supplement when a key is present. */
@@ -1972,20 +2202,16 @@
       if (!text) throw new Error('Empty answer from API');
       lastHistoryTurns = res.data.historyTurns || lastHistoryTurns;
       var cards = res.data.cards || [];
-      var tier = res.data.tier;
-      var engine = res.data.verbatim ? 'Official answer'
-        : (res.data.mock ? 'Preview mode'
-        : (res.data.degraded ? 'Offline mode'
-        : (tier === 'medium' ? 'Standard answer' : (tier === 'low' ? 'Standard answer' : 'Tongji AI'))));
-      var mem = ' · memory ' + (res.data.historyTurns || lastHistoryTurns) + ' turns';
-      if (res.data.trimmed) mem += ' (older turns trimmed)';
-      var base = cards.length ? engine + ' · ' + cards.join(', ') : engine + ' · Tongji campus card';
+      /* A5.2: never show scope/evidence ids, card ids, tier or turn counters.
+         Loading states and error banners below are kept unchanged. */
+      var label = 'CardJi · 校园卡指南';
       return {
         text: text,
+        a52: !!res.data.a52,
         hit: true,
         live: true,
         stopped: false,
-        label: base + mem,
+        label: label,
         images: res.data.images || [],
         imageGroups: res.data.imageGroups || [],
         notes: res.data.notes || [],
@@ -2168,7 +2394,7 @@
         sess.messages.push(
           { role: 'user', content: q, meta: null },
           { role: 'assistant', content: r.text, meta: {
-              cards: r.cards, tier: (r.sections ? 'medium' : undefined),
+              cards: r.cards, tier: (r.sections ? 'medium' : undefined), a52: !!r.a52,
               verbatim: (String(r.label).indexOf('exact match') > -1),
               degraded: (String(r.label).indexOf('offline') > -1),
               stopped: !!r.stopped, suggestions: r.suggestions || [],
@@ -2243,6 +2469,7 @@
   }
   function labelFromMeta(meta) {
     meta = meta || {};
+    if (meta.a52) return 'CardJi · 校园卡指南';
     var cards = meta.cards || [], tier = meta.tier;
     var engine = meta.verbatim ? 'Official answer'
       : (meta.degraded ? 'Offline mode'
