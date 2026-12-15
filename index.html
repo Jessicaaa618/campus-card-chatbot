@@ -1439,31 +1439,42 @@
      operation generically - without naming a channel - list every documented
      way. A named channel keeps the single pinned card. This is a presentation
      grouping of existing guide cards; no decision data is changed. */
+  /* hitIds = cards whose selection means "the user asked this operation";
+     ids = the full set of documented ways to show. They differ when the
+     ranker can land on a sibling card from the same chapter (e.g. "set up
+     NFC card on my phone" landing on the Remove card) - that still means the
+     virtual-card operation, so both add ways must be listed. */
   var A52_METHOD_FAMILIES = [
-    { op: /\b(?:recharge|recharging|top[\s-]?up|add\s+(?:money|funds|credit)|load\s+(?:money|funds)|put\s+money)\b/i,
+    { op: /\b(?:recharg\w*|top[\s-]?up|add\s+(?:money|funds|credit|value)|load\s+(?:money|funds|value)|put\s+(?:money|funds)|transfer\s+(?:money|funds)|deposit\s+(?:money|funds))\b/i,
       ch: /alipay|weixin|wechat|支付宝|微信|校园宝|kiosk|machine|self[-\s]?service|bank\s*card|银行卡|cash|自助/i,
-      ids: ['KC-019', 'KC-021', 'KC-022'] },
+      ids: ['KC-019', 'KC-021', 'KC-022'], hitIds: ['KC-019', 'KC-021', 'KC-022'] },
     { op: /\b(?:balance|how\s+much\s+(?:money|funds)|funds?\s+(?:left|available))\b/i,
       ch: /alipay|weixin|wechat|支付宝|微信|portal|app/i,
-      ids: ['KC-026', 'KC-027'] },
-    { op: /\b(?:access|open|log\s*in|sign\s*in|portal)\b/i,
+      ids: ['KC-026', 'KC-027'], hitIds: ['KC-026', 'KC-027'] },
+    { op: /\b(?:access|log\s*in|sign\s*in|portal)\b/i,
       ch: /mobile|weixin|wechat|app|computer|browser|online|website|mini[-\s]?program/i,
-      ids: ['KC-006', 'KC-007'] },
+      ids: ['KC-006', 'KC-007'], hitIds: ['KC-006', 'KC-007'] },
     { op: /\b(?:close|closing|cancel|deactivat)\b/i,
       ch: /online|computer|website|in[-\s]?person|service\s+desk|centralized|batch|office/i,
-      ids: ['KC-036', 'KC-037', 'KC-038'] }
+      ids: ['KC-036', 'KC-037', 'KC-038'], hitIds: ['KC-036', 'KC-037', 'KC-038'] },
+    { op: /\b(?:nfc|virtual\s+(?:card|campus\s*card)|add\s+(?:my\s+)?(?:campus\s*)?card\s+to\s+(?:my\s+)?(?:phone|device)|set\s*up)\b/i,
+      ch: /iphone|ios|apple|android|samsung|huawei|xiaomi|redmi|honor|oppo|vivo|pixel|remove|delete|unbind/i,
+      ids: ['KC-015', 'KC-016'], hitIds: ['KC-013', 'KC-014', 'KC-015', 'KC-016', 'KC-017', 'KC-018'] }
   ];
 
   function a52ExpandMethodFamily(ids, q) {
     if (!LOCAL_KB || !window.CARDJI_KB || !ids || !ids.length || !q) return ids;
+    /* Only a generic "how / what ways do I ..." question asks for the full
+       set of ways. "recharge fee", "balance status" and similar fact questions
+       must keep the single card the decision chain selected. */
+    if (!/\b(?:how|ways?|methods?|steps|procedure)\b/i.test(q)) return ids;
     var fam = null;
     for (var fi = 0; fi < A52_METHOD_FAMILIES.length; fi++) {
       if (A52_METHOD_FAMILIES[fi].op.test(q)) { fam = A52_METHOD_FAMILIES[fi]; break; }
     }
     if (!fam || fam.ch.test(q)) return ids; /* a channel was named -> keep the pinned card */
-    var have = {}, hit = false;
-    ids.forEach(function (id) { have[id] = true; });
-    fam.ids.forEach(function (id) { if (have[id]) hit = true; });
+    var hitSet = fam.hitIds || fam.ids;
+    var hit = ids.some(function (id) { return hitSet.indexOf(id) !== -1; });
     if (!hit) return ids;
     /* Keep the guide's natural order (e.g. Alipay, WeChat, kiosk) rather than
        leaving the ranker's winner stranded at the top. */
