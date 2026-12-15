@@ -1382,12 +1382,61 @@
     'Answer in natural, clear, concise English.'
   ].join('\n');
 
+  /* A few knowledge cards are backed by the guide's closing appendix
+     ("Section 8": fees, service desks and contacts), which has no node in
+     CARDJI_KB.sections. The A5.2 chain accepts such a card as evidence, but
+     sectionsForCardIds() then returns nothing: the meta has no guide card and
+     no text, so answer() raises "Empty answer" and the question falls through
+     to the legacy offline triage. Rebuild a compact informational card from
+     the card's OWN verbatim answer plus the original service-desk table, and
+     let the normal renderSection path display it. No new facts are written. */
+  function a52AppendixSections(ids) {
+    var KB = window.CARDJI_KB;
+    if (!LOCAL_KB || !KB) return [];
+    var deskTable = null;
+    Object.keys(KB.sections || {}).some(function (k) {
+      var S = KB.sections[k];
+      return (S.methods || [S]).some(function (m) {
+        return (m.tables || []).some(function (t) {
+          if (deskTable || !t || !t[0]) return false;
+          var head = (t[0] || []).map(function (c) { return String(c || ''); }).join('|');
+          if (/^Campus\|Office\|Phone/i.test(head)) { deskTable = t; return true; }
+          return false;
+        });
+      });
+    });
+    var out = [];
+    (ids || []).forEach(function (id) {
+      var card = LOCAL_KB.cardById(id);
+      if (!card || !card.answer) return;
+      var wantsDesks = /service desk|service office|65987309/i.test(card.answer);
+      out.push({
+        num: 'appendix-' + id, sectionNum: 'appendix-' + id,
+        title: card.topic || 'Guide information',
+        channelTitle: card.topic || 'Guide information',
+        intro: [card.answer],
+        prereqs: [], steps: [], result: [], troubleshooting: [],
+        notes: [], cautions: [],
+        tables: wantsDesks && deskTable ? [deskTable] : []
+      });
+    });
+    return out;
+  }
+
   function a52Meta(text, ids, outcome) {
     /* Keep the guide's structured content (step cards, prereqs, tables,
        Note/Caution callouts and images) - that is user-facing guide content,
        NOT internal diagnostics. Only A5.2 ids / tier / turn counters are
        suppressed from what the user sees. */
     var guide = localMeta(ids || [], 'a52', text);
+    if (!(guide.sections || []).length) {
+      var appendix = a52AppendixSections(ids || []);
+      if (appendix.length) {
+        guide.sections = appendix;
+        guide.imageGroups = LOCAL_KB ? LOCAL_KB.imageGroupsForSections(appendix) : [];
+        guide.notes = [];
+      }
+    }
     return {
       answer: text, cards: [], tier: 'a52', a52: true, verbatim: false,
       /* Decision outcome drives the mascot's mood / speech bubble in send().
