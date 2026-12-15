@@ -2337,7 +2337,7 @@
   /* Render one guide section as a COLLAPSIBLE method card. No § numbers,
      no document intro / result / troubleshooting - just the steps with their
      images and notes. First card open, others collapsed. */
-  function renderSection(parent, sec, defaultOpen) {
+  function renderSection(parent, sec, defaultOpen, leadSink) {
     alignGuideImages(sec);
     var wrap = el('div', 'guide-section');
     var head = el('div', 'guide-method-head');
@@ -2373,15 +2373,14 @@
     wrap.appendChild(head);
 
     var pr = guidePrereqs(sec.intro);
-    /* HOIST the overall opening paragraph out of the card: append it to the
-       message BEFORE this card, so it leads into all method cards instead of
-       reading as part of one method. `wrap` is appended to `parent` at the
-       end of this function, so writing the lead now puts it above the card. */
+    /* HOIST the section-level opening paragraph out of the card. Collect it
+       in leadSink instead of appending here: a section that is not first in
+       the answer (e.g. 6.1.2 after 6.1.1's kiosk card) would otherwise strand
+       the lead in the middle of the card stack. appendExtras inserts every
+       collected lead at the very top, before the first card. */
     var opening = pr.intro.length ? guideOverviewOpening(pr.intro[0]) : '';
     if (opening) {
-      var lead = el('div', 'guide-lead');
-      lead.innerHTML = renderRich(opening);
-      parent.appendChild(lead);
+      if (leadSink && leadSink.indexOf(opening) === -1) leadSink.push(opening);
       pr.intro = pr.intro.slice(1);
     }
     /* Introduction */
@@ -2512,7 +2511,19 @@
      otherwise fall back to flat notes + image groups. */
   function appendExtras(m, label, imageGroups, flatImages, notes, sections) {
     if (sections && sections.length) {
-      sections.forEach(function (sec, idx) { renderSection(m, sec, idx === 0); });
+      var leads = [];
+      sections.forEach(function (sec, idx) { renderSection(m, sec, idx === 0, leads); });
+      /* Insert all section-level openings once, at the very top of the answer
+         - before the first card, in every case. */
+      if (leads.length) {
+        var frag = document.createDocumentFragment();
+        leads.forEach(function (text) {
+          var lead = el('div', 'guide-lead');
+          lead.innerHTML = renderRich(text);
+          frag.appendChild(lead);
+        });
+        m.insertBefore(frag, m.firstChild);
+      }
     } else {
       renderCallouts(m, notes);
       var groups = [];
