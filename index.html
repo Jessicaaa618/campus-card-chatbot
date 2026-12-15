@@ -1573,7 +1573,25 @@
     if (signal && signal.aborted) { var e0 = new Error('aborted'); e0.name = 'AbortError'; throw e0; }
     var pool, kctx, dec, cov, rec;
     try {
-      pool = await W.CardjiPool.buildCandidatePool(q, {});
+      /* Guard the semantic channel. A3 awaits matchTopK() with no timeout; if
+         the ONNX WASM warm-up stalls (slow or blocked CDN), the whole A5.2
+         chain waits forever. When the engine is not ready yet, let the local
+         FAQ channel answer this turn after a short wait - that is the same
+         faqOnlyPool A3 produces when the semantic engine is unavailable.
+         The warm-up keeps running in the background, so later turns use both
+         channels as soon as it finishes. */
+      var sem = W.CardjiSemantic, semOpt = {};
+      if (sem && typeof sem.matchTopK === 'function' && !sem.isReady()) {
+        semOpt.semanticEngine = {
+          matchTopK: function (q2, o) {
+            return Promise.race([
+              Promise.resolve().then(function () { return sem.matchTopK(q2, o); }),
+              new Promise(function (r) { setTimeout(function () { r(null); }, 20000); })
+            ]);
+          }
+        };
+      }
+      pool = await W.CardjiPool.buildCandidatePool(q, semOpt);
       if (!pool || !pool.available) return null; /* retrieval layer down -> legacy fallback */
       if (!(pool.cards || []).length) {
         /* Retrieval ran but found no card evidence: an honest abstain, not a
