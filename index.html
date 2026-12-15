@@ -1430,6 +1430,46 @@
     return out;
   }
 
+  /* A "method family" is one operation the guide documents through several
+     parallel channels (recharge via Alipay / WeChat / kiosk, close account
+     online / in person / centralized, ...). The decision layer's multi-variant
+     rule only spans the WeChat/Alipay axis, so when the semantic ranker makes
+     a kiosk or in-person card the winner, a generic question ("how can I add
+     money to my campus card") shows just one way. When the user asks about the
+     operation generically - without naming a channel - list every documented
+     way. A named channel keeps the single pinned card. This is a presentation
+     grouping of existing guide cards; no decision data is changed. */
+  var A52_METHOD_FAMILIES = [
+    { op: /\b(?:recharge|recharging|top[\s-]?up|add\s+(?:money|funds|credit)|load\s+(?:money|funds)|put\s+money)\b/i,
+      ch: /alipay|weixin|wechat|支付宝|微信|校园宝|kiosk|machine|self[-\s]?service|bank\s*card|银行卡|cash|自助/i,
+      ids: ['KC-019', 'KC-021', 'KC-022'] },
+    { op: /\b(?:balance|how\s+much\s+(?:money|funds)|funds?\s+(?:left|available))\b/i,
+      ch: /alipay|weixin|wechat|支付宝|微信|portal|app/i,
+      ids: ['KC-026', 'KC-027'] },
+    { op: /\b(?:access|open|log\s*in|sign\s*in|portal)\b/i,
+      ch: /mobile|weixin|wechat|app|computer|browser|online|website|mini[-\s]?program/i,
+      ids: ['KC-006', 'KC-007'] },
+    { op: /\b(?:close|closing|cancel|deactivat)\b/i,
+      ch: /online|computer|website|in[-\s]?person|service\s+desk|centralized|batch|office/i,
+      ids: ['KC-036', 'KC-037', 'KC-038'] }
+  ];
+
+  function a52ExpandMethodFamily(ids, q) {
+    if (!LOCAL_KB || !window.CARDJI_KB || !ids || !ids.length || !q) return ids;
+    var fam = null;
+    for (var fi = 0; fi < A52_METHOD_FAMILIES.length; fi++) {
+      if (A52_METHOD_FAMILIES[fi].op.test(q)) { fam = A52_METHOD_FAMILIES[fi]; break; }
+    }
+    if (!fam || fam.ch.test(q)) return ids; /* a channel was named -> keep the pinned card */
+    var have = {}, hit = false;
+    ids.forEach(function (id) { have[id] = true; });
+    fam.ids.forEach(function (id) { if (have[id]) hit = true; });
+    if (!hit) return ids;
+    /* Keep the guide's natural order (e.g. Alipay, WeChat, kiosk) rather than
+       leaving the ranker's winner stranded at the top. */
+    return fam.ids.slice();
+  }
+
   function a52Meta(text, ids, outcome) {
     /* Keep the guide's structured content (step cards, prereqs, tables,
        Note/Caution callouts and images) - that is user-facing guide content,
@@ -1618,7 +1658,7 @@
     if (!rec || !rec.finalDecision) return null;
     /* Ids accepted by the decision chain drive the structured user-guide
        rendering (step cards, prereqs, tables, Note/Caution, images). */
-    var guideIds = (dec && dec.selectedKnowledgeIds) || [];
+    var guideIds = a52ExpandMethodFamily((dec && dec.selectedKnowledgeIds) || [], q);
 
     if (rec.finalDecision === 'clarify') {
       var ct = a52ClarifyText(dec.clarification);
