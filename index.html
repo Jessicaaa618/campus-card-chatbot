@@ -547,6 +547,13 @@
   }
   .guide-method-body{padding:2px 14px 13px}
   .guide-block{margin:10px 0 0}
+  /* A section's general opening paragraph is a lead-in for the WHOLE answer,
+     so it sits above the collapsible method cards instead of inside one. */
+  .guide-lead{
+    margin:3px 2px 7px;font-size:12.8px;line-height:1.65;
+    color:var(--ink-2);border-left:2px solid rgba(169,106,74,.42);
+    padding-left:10px;
+  }
   .guide-intro{font-size:12.5px;line-height:1.6;color:var(--ink-2);margin:4px 0}
   .guide-block-prereq{
     background:rgba(85,110,130,.06);border:1px solid rgba(85,110,130,.18);
@@ -2117,6 +2124,25 @@
     });
     return { intro: intro, prereqs: pre };
   }
+  /* A general opening paragraph frames the WHOLE section ("in two ways ...",
+     "either A or B ...", "This section walks you through each method"). In the
+     source guide it sits above the option blocks, so it must be a lead-in
+     before the method cards - not buried inside the first card's body. Only
+     these section-level overviews qualify; a method's own intro stays put. */
+  function guideOverviewOpening(line) {
+    var s = guideClean(line);
+    if (!s) return '';
+    var isOverview =
+      /\b(?:in|through|by)\s+(?:two|three|four|several|the following)\s+ways\b/i.test(s) ||
+      /\beither\b[\s\S]{0,200}\bor\b/i.test(s) ||
+      /\bthis section walks you through\b/i.test(s) ||
+      /\b(?:steps|methods) (?:for|of) each method\b/i.test(s) ||
+      /\b(?:two|three|several) (?:application )?methods (?:are )? described below\b/i.test(s) ||
+      /\bchoose the method\b/i.test(s) ||
+      /\bthere are\s+(?:two|three|four|several)\b/i.test(s) ||
+      /\bplease read the following\b/i.test(s);
+    return isOverview ? s : '';
+  }
   /* Bold the leading action verb of a step so verbs read as step titles. */
   function guideOpRich(text) {
     return renderRich(text).replace(
@@ -2296,6 +2322,17 @@
     wrap.appendChild(head);
 
     var pr = guidePrereqs(sec.intro);
+    /* HOIST the overall opening paragraph out of the card: append it to the
+       message BEFORE this card, so it leads into all method cards instead of
+       reading as part of one method. `wrap` is appended to `parent` at the
+       end of this function, so writing the lead now puts it above the card. */
+    var opening = pr.intro.length ? guideOverviewOpening(pr.intro[0]) : '';
+    if (opening) {
+      var lead = el('div', 'guide-lead');
+      lead.innerHTML = renderRich(opening);
+      parent.appendChild(lead);
+      pr.intro = pr.intro.slice(1);
+    }
     /* Introduction */
     if (pr.intro.length) {
       var bIntro = el('div', 'guide-block');
