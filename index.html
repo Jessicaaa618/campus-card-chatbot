@@ -2219,10 +2219,49 @@
     t = t.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
     return t || sec.title || ('Method ' + sec.num);
   }
+  /* The extracted data sometimes attaches a RESULT figure (or a later step's
+     figures) to the preceding step. Re-attach images to the block that really
+     cites them, using the Figure/Figures references in the text, so a RESULT
+     can carry its own screenshot and no step shows a pile of borrowed ones. */
+  function figureRefCount(t) {
+    var s = String(t || ''), n = 0;
+    (s.match(/(?:Figures?|Fig\.?)\s+[\d.]+-\d+/gi) || []).forEach(function () { n++; });
+    (s.match(/\b(?:and|to|,|–|-)\s*(?:Figures?\s+)?[\d.]+-\d+/gi) || []).forEach(function () { n++; });
+    return n;
+  }
+  function alignGuideImages(sec) {
+    var steps = sec.steps || [];
+    if (!steps.length) return;
+    var flat = [], seen = {};
+    steps.forEach(function (st) {
+      (st.images || []).forEach(function (u) { if (!seen[u]) { seen[u] = 1; flat.push(u); } });
+    });
+    if (!flat.length) return;
+    var want = steps.map(function (st) { return figureRefCount(st.text); });
+    var resultWant = (sec.result || []).reduce(function (n, x) { return n + figureRefCount(x); }, 0);
+    var sumWant = want.reduce(function (a, b) { return a + b; }, 0);
+    if (!sumWant && !resultWant) return;
+    /* Only realign genuinely mis-owned data; a clean section is untouched. */
+    var misowned = steps.some(function (st, i) { return (st.images || []).length > want[i]; })
+      || (resultWant > 0 && !(sec.resultImages || []).length);
+    if (!misowned) return;
+    var pool = flat.slice(), tail = [];
+    if (resultWant > 0) tail = pool.splice(Math.max(0, pool.length - resultWant), resultWant);
+    steps.forEach(function (st, i) { st.images = pool.splice(0, want[i]); });
+    /* Uncited extras stay with the last step that cites a figure. */
+    if (pool.length) {
+      for (var j = steps.length - 1; j >= 0; j--) {
+        if (want[j]) { steps[j].images = steps[j].images.concat(pool); break; }
+      }
+    }
+    if (tail.length) sec.resultImages = tail;
+  }
+
   /* Render one guide section as a COLLAPSIBLE method card. No § numbers,
      no document intro / result / troubleshooting - just the steps with their
      images and notes. First card open, others collapsed. */
   function renderSection(parent, sec, defaultOpen) {
+    alignGuideImages(sec);
     var wrap = el('div', 'guide-section');
     var head = el('div', 'guide-method-head');
     var arrow = el('span', 'guide-arrow');
@@ -2289,9 +2328,13 @@
         stepNoteTexts[typeof n === 'string' ? n : (n.text || '')] = 1;
       });
     });
+    var resultNoteTexts = {};
+    (sec.resultNotes || []).forEach(function (n) {
+      resultNoteTexts[typeof n === 'string' ? n : (n.text || '')] = 1;
+    });
     var sectionOnlyNotes = (sec.notes || []).filter(function (n) {
       var t = typeof n === 'string' ? n : (n.text || '');
-      return !stepNoteTexts[t];
+      return !stepNoteTexts[t] && !resultNoteTexts[t];
     });
     if (sectionOnlyNotes.length) {
       var bNotes = el('div', 'guide-block');
@@ -2334,28 +2377,25 @@
           li.appendChild(sub2);
         }
         renderCallouts(li, st.notes);
-        /* A step with several images gets its own short caption so the strip
-           is never an anonymous pile of screenshots. */
-        var figNote = '';
-        if ((st.images || []).length > 1) {
-          var stText = guideClean(st.text);
-          if (stText.length > 110) stText = stText.slice(0, 110).replace(/\s+\S*$/, '') + '…';
-          figNote = 'Step ' + n + ' · ' + stText;
-        }
-        renderImages(li, st.images, 'Step ' + n, figNote);
+        /* Images sit inside their own <li>; repeating the step text as a
+           caption would show the same sentence twice. */
+        renderImages(li, st.images, 'Step ' + n);
         ol.appendChild(li);
       });
       bSteps.appendChild(ol);
       body.appendChild(bSteps);
     }
-    /* RESULT */
+    /* RESULT - like the original guide, a NOTE and its screenshot may sit
+       right below the result sentence, before Troubleshooting. */
     var results = (sec.result || []).map(guideClean).filter(Boolean);
-    if (results.length) {
+    if (results.length || (sec.resultNotes || []).length || (sec.resultImages || []).length) {
       var bRes = el('div', 'guide-block');
       bRes.appendChild(el('div', 'guide-label', 'Result'));
       var rb = el('div', 'guide-block-result');
       results.forEach(function (x) { var p = el('div', 'guide-result-line'); p.innerHTML = renderRich(x); rb.appendChild(p); });
       bRes.appendChild(rb);
+      if ((sec.resultNotes || []).length) renderCallouts(bRes, sec.resultNotes);
+      renderImages(bRes, sec.resultImages, 'Result');
       body.appendChild(bRes);
     }
     /* TROUBLESHOOTING - symptom and fix stay together in one item. */
