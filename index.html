@@ -1061,6 +1061,8 @@
 <script src="answer-policy.js?v=13"></script>
 <script src="evidence-coverage.js?v=13"></script>
 <script src="decision-reconciler.js?v=13"></script>
+<!-- Report-driven intent guard: narrow hard constraints on top of A5.2 -->
+<script src="intent-guard.js?v=1"></script>
 
 <script>
 /* ---------------------------------------------------------------- ambient particles + trail */
@@ -1624,11 +1626,90 @@
     }
   }
 
+  /* ------------------------------------------------------------------ *
+   * Guard answer path. A narrow set of intents identified in the test
+   * report are answered from a pinned set of guide cards (or honestly
+   * refused) BEFORE the generic ranking chain, which is known to let a
+   * shared word (e.g. "online" in the lost-card card) outrank the card
+   * that actually performs the requested operation. No effect on any
+   * question the guard does not recognise.
+   * ------------------------------------------------------------------ */
+  async function guardAnswer(q, onDelta, signal) {
+    var G = window.CardjiIntentGuard;
+    if (!G || !LOCAL_KB) return null;
+    var abstain = G.abstain(q);
+    if (abstain) {
+      var at = 'Sorry, I cannot confirm this from the Tongji University campus card guide. I will not guess or add unverified information.\n\n' + abstain.hint + ' For further help, please contact the campus card service desk (65989006).';
+      await a52Emit(at, onDelta);
+      return { ok: true, status: 200, data: a52Meta(at, [], 'abstain') };
+    }
+    var pin = G.pinCards(q);
+    if (!pin) return null;
+    /* Keep only guide cards that actually exist and carry content. */
+    var ids = pin.ids.filter(function (id) { return !!LOCAL_KB.cardById(id); });
+    if (!ids.length) return null;
+    var sections = LOCAL_KB.sectionsForCardIds(ids) || [];
+    var cards = ids.map(function (id) { return LOCAL_KB.cardById(id); }).filter(Boolean);
+    /* Build a compact, verbatim evidence block from the pinned cards only. */
+    var lines = [];
+    cards.forEach(function (c) {
+      if (c && c.answer) lines.push('- [Card summary: ' + (c.topic || '') + '] ' + String(c.answer).trim());
+    });
+    sections.forEach(function (s) {
+      if (s.intro) (Array.isArray(s.intro) ? s.intro : [s.intro]).forEach(function (x) { if (x) lines.push('- [Guide] ' + String(x).trim()); });
+      (s.steps || []).forEach(function (st) {
+        if (st && st.text) lines.push('- [Step] ' + String(st.text).trim());
+        (st.notes || []).forEach(function (n) { if (n) lines.push('- [Note] ' + String(n).trim()); });
+      });
+      (s.result || []).forEach(function (x) { if (x) lines.push('- [Result] ' + String(x).trim()); });
+      (s.cautions || []).forEach(function (x) { if (x) lines.push('- [Caution] ' + String(x).trim()); });
+      (s.notes || []).forEach(function (x) { if (x) lines.push('- [Note] ' + String(x).trim()); });
+    });
+    var guideIds = a52ExpandMethodFamily(ids, q);
+    if (signal && signal.aborted) { var e0 = new Error('aborted'); e0.name = 'AbortError'; throw e0; }
+    if (lines.length && sessionKey()) {
+      var focusRule = pin.focus === 'venue'
+        ? 'Answer only the specific place the user asked about: confirm whether the card works there and state the exact scope the guide lists for it. Do not dump the full list of card functions, and do not mention places the user did not ask about. '
+        : 'List every documented way if more than one is shown. ';
+      var uText = 'User question: ' + q + '\n\n'
+        + '[GUIDE EVIDENCE - verbatim]\n' + lines.join('\n') + '\n\n'
+        + 'Requirement: answer the question completely and naturally from this evidence only. '
+        + focusRule
+        + 'Keep exact amounts, Chinese UI labels, steps and cautions. Answer in concise English.';
+      var out = await a52Model(uText, onDelta, signal);
+      if (!out.degraded) return { ok: true, status: 200, data: a52Meta(out.text, guideIds, 'answer') };
+    }
+    /* No model / degraded: the guide cards ARE the answer. For an accepted-
+       venue question, pick only the sentence(s) that mention the place the
+       user asked about, so a degraded answer is still focused, not a dump of
+       every card function. */
+    var text;
+    if (pin.focus === 'venue') {
+      var picks = [];
+      var venueRe = /\b(cafeteria|canteens?|restaurants?|dining\s+halls?|supermarkets?|bakeries|bakery|libraries|library|books?|computer\s+lab|gates?|dormitor\w*)\b/i;
+      cards.forEach(function (c) {
+        String(c.answer || '').split(/(?<=[.;])\s+/).forEach(function (sent) {
+          if (venueRe.test(sent) && picks.indexOf(sent.trim()) === -1) picks.push(sent.trim());
+        });
+      });
+      text = picks.join(' ') || cards.map(function (c) { return c.answer; }).filter(Boolean).join('\n\n');
+    } else {
+      text = cards.map(function (c) { return c.answer; }).filter(Boolean).join('\n\n');
+    }
+    if (!text) return null;
+    await a52Emit(text, onDelta);
+    return { ok: true, status: 200, data: a52Meta(text, guideIds, 'answer') };
+  }
+
   async function decisionAnswer(q, onDelta, signal) {
     var W = window;
     if (!W.CardjiPool || !W.CardjiContext || !W.CardjiAnswerPolicy ||
         !W.CardjiEvidenceCoverage || !W.CardjiDecisionReconciler) return null;
     if (signal && signal.aborted) { var e0 = new Error('aborted'); e0.name = 'AbortError'; throw e0; }
+    /* Report-driven hard constraints take precedence for the exact intents
+       they cover; all other questions continue down the normal chain. */
+    var guarded = await guardAnswer(q, onDelta, signal);
+    if (guarded) return guarded;
     var pool, kctx, dec, cov, rec;
     try {
       /* Guard the semantic channel. A3 awaits matchTopK() with no timeout; if
