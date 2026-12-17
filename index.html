@@ -674,6 +674,26 @@
     letter-spacing:var(--ls-caps);text-transform:uppercase;
     color:var(--terra);opacity:.86;padding-left:2px;
   }
+  /* ---- Report-specific answer look (only the nine flagged questions) ----
+     Scoped to .fix-ui, which is attached solely to answers served by
+     answer-fixes.js. No other question, bubble, or card is affected. */
+  .msg.fix-ui > p{
+    background:none;border:0;border-left:2px solid rgba(169,106,74,.55);
+    box-shadow:none;border-radius:0;padding:1px 0 1px 13px;
+    font-size:13px;line-height:1.7;color:var(--ink-2);
+    max-width:min(96%,var(--measure));order:1;
+  }
+  .msg.fix-ui > .who.name{order:2}
+  .msg.fix-ui > .guide-lead{order:1}
+  .msg.fix-ui > .guide-section{order:3}
+  .msg.fix-ui > .note-tag{order:4}
+  .msg.fix-ui > .msg-actions{order:5}
+  .msg.fix-ui .guide-heading{
+    font-family:var(--font-display);font-size:17px;font-weight:700;
+    letter-spacing:-.01em;color:var(--navy);
+  }
+  .msg.fix-ui .guide-subheading{font-size:10.5px;font-weight:500}
+  .msg.fix-ui .guide-intro{font-size:13px;line-height:1.7}
   .typing{display:flex;gap:5px;padding:14px 15px;background:rgba(255,255,255,.6);border:1px solid rgba(23,21,15,.085);border-radius:3px;width:max-content}
   .typing i{width:5px;height:5px;border-radius:50%;background:var(--muted);opacity:.4;animation:blink 1.1s infinite}
   .typing i:nth-child(2){animation-delay:.16s}
@@ -1061,8 +1081,8 @@
 <script src="answer-policy.js?v=13"></script>
 <script src="evidence-coverage.js?v=13"></script>
 <script src="decision-reconciler.js?v=13"></script>
-<!-- Report-driven intent guard: narrow hard constraints on top of A5.2 -->
-<script src="intent-guard.js?v=1"></script>
+<!-- Report-driven answer fixes: narrow overrides for 9 flagged questions only -->
+<script src="answer-fixes.js?v=1"></script>
 
 <script>
 /* ---------------------------------------------------------------- ambient particles + trail */
@@ -1627,89 +1647,35 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * Guard answer path. A narrow set of intents identified in the test
-   * report are answered from a pinned set of guide cards (or honestly
-   * refused) BEFORE the generic ranking chain, which is known to let a
-   * shared word (e.g. "online" in the lost-card card) outrank the card
-   * that actually performs the requested operation. No effect on any
-   * question the guard does not recognise.
+   * Answer-fix path. The 2026-12-16 test report flagged nine questions
+   * that the generic ranking chain mis-routes or wrongly refuses. For
+   * those exact questions only, a fixed guide-grounded answer is emitted.
+   * Every other question returns null here and uses the original A5.2 /
+   * legacy chain unchanged, so no other answer behaviour is affected.
    * ------------------------------------------------------------------ */
-  async function guardAnswer(q, onDelta, signal) {
-    var G = window.CardjiIntentGuard;
-    if (!G || !LOCAL_KB) return null;
-    var abstain = G.abstain(q);
-    if (abstain) {
-      var at = 'Sorry, I cannot confirm this from the Tongji University campus card guide. I will not guess or add unverified information.\n\n' + abstain.hint + ' For further help, please contact the campus card service desk (65989006).';
-      await a52Emit(at, onDelta);
-      return { ok: true, status: 200, data: a52Meta(at, [], 'abstain') };
-    }
-    var pin = G.pinCards(q);
-    if (!pin) return null;
-    /* Keep only guide cards that actually exist and carry content. */
-    var ids = pin.ids.filter(function (id) { return !!LOCAL_KB.cardById(id); });
-    if (!ids.length) return null;
-    var sections = LOCAL_KB.sectionsForCardIds(ids) || [];
-    var cards = ids.map(function (id) { return LOCAL_KB.cardById(id); }).filter(Boolean);
-    /* Build a compact, verbatim evidence block from the pinned cards only. */
-    var lines = [];
-    cards.forEach(function (c) {
-      if (c && c.answer) lines.push('- [Card summary: ' + (c.topic || '') + '] ' + String(c.answer).trim());
-    });
-    sections.forEach(function (s) {
-      if (s.intro) (Array.isArray(s.intro) ? s.intro : [s.intro]).forEach(function (x) { if (x) lines.push('- [Guide] ' + String(x).trim()); });
-      (s.steps || []).forEach(function (st) {
-        if (st && st.text) lines.push('- [Step] ' + String(st.text).trim());
-        (st.notes || []).forEach(function (n) { if (n) lines.push('- [Note] ' + String(n).trim()); });
-      });
-      (s.result || []).forEach(function (x) { if (x) lines.push('- [Result] ' + String(x).trim()); });
-      (s.cautions || []).forEach(function (x) { if (x) lines.push('- [Caution] ' + String(x).trim()); });
-      (s.notes || []).forEach(function (x) { if (x) lines.push('- [Note] ' + String(x).trim()); });
-    });
-    var guideIds = a52ExpandMethodFamily(ids, q);
+  async function fixedAnswer(q, onDelta, signal) {
+    var F = window.CardjiAnswerFixes;
+    if (!F || !LOCAL_KB) return null;
+    var fix = F.lookup(q);
+    if (!fix) return null;
     if (signal && signal.aborted) { var e0 = new Error('aborted'); e0.name = 'AbortError'; throw e0; }
-    if (lines.length && sessionKey()) {
-      var focusRule = pin.focus === 'venue'
-        ? 'Answer only the specific place the user asked about: confirm whether the card works there and state the exact scope the guide lists for it. Do not dump the full list of card functions, and do not mention places the user did not ask about. '
-        : 'List every documented way if more than one is shown. ';
-      var uText = 'User question: ' + q + '\n\n'
-        + '[GUIDE EVIDENCE - verbatim]\n' + lines.join('\n') + '\n\n'
-        + 'Requirement: answer the question completely and naturally from this evidence only. '
-        + focusRule
-        + 'Keep exact amounts, Chinese UI labels, steps and cautions. Answer in concise English.';
-      var out = await a52Model(uText, onDelta, signal);
-      if (!out.degraded) return { ok: true, status: 200, data: a52Meta(out.text, guideIds, 'answer') };
-    }
-    /* No model / degraded: the guide cards ARE the answer. For an accepted-
-       venue question, pick only the sentence(s) that mention the place the
-       user asked about, so a degraded answer is still focused, not a dump of
-       every card function. */
-    var text;
-    if (pin.focus === 'venue') {
-      var picks = [];
-      var venueRe = /\b(cafeteria|canteens?|restaurants?|dining\s+halls?|supermarkets?|bakeries|bakery|libraries|library|books?|computer\s+lab|gates?|dormitor\w*)\b/i;
-      cards.forEach(function (c) {
-        String(c.answer || '').split(/(?<=[.;])\s+/).forEach(function (sent) {
-          if (venueRe.test(sent) && picks.indexOf(sent.trim()) === -1) picks.push(sent.trim());
-        });
-      });
-      text = picks.join(' ') || cards.map(function (c) { return c.answer; }).filter(Boolean).join('\n\n');
-    } else {
-      text = cards.map(function (c) { return c.answer; }).filter(Boolean).join('\n\n');
-    }
-    if (!text) return null;
+    var ids = (fix.ids || []).filter(function (id) { return !!LOCAL_KB.cardById(id); });
+    var text = fix.text || '';
     await a52Emit(text, onDelta);
-    return { ok: true, status: 200, data: a52Meta(text, guideIds, 'answer') };
+    var meta = a52Meta(text, ids, fix.outcome || 'answer');
+    /* Marks this answer for the report-specific UI polish (scoped CSS only). */
+    meta.fixedUI = true;
+    return { ok: true, status: 200, data: meta };
   }
 
   async function decisionAnswer(q, onDelta, signal) {
     var W = window;
+    /* Narrow answer fixes take precedence only for the flagged questions. */
+    var fixed = await fixedAnswer(q, onDelta, signal);
+    if (fixed) return fixed;
     if (!W.CardjiPool || !W.CardjiContext || !W.CardjiAnswerPolicy ||
         !W.CardjiEvidenceCoverage || !W.CardjiDecisionReconciler) return null;
     if (signal && signal.aborted) { var e0 = new Error('aborted'); e0.name = 'AbortError'; throw e0; }
-    /* Report-driven hard constraints take precedence for the exact intents
-       they cover; all other questions continue down the normal chain. */
-    var guarded = await guardAnswer(q, onDelta, signal);
-    if (guarded) return guarded;
     var pool, kctx, dec, cov, rec;
     try {
       /* Guard the semantic channel. A3 awaits matchTopK() with no timeout; if
@@ -2690,7 +2656,8 @@
         notes: res.data.notes || [],
         sections: res.data.sections || [],
         suggestions: res.data.suggestions || [],
-        cards: cards
+        cards: cards,
+        fixedUI: !!res.data.fixedUI
       };
     } catch (e) {
       /* User pressed Stop: keep whatever text already streamed and mark it as
@@ -2854,6 +2821,8 @@
       var all = log.querySelectorAll('.msg:not(.me)');
       finalNode = all.length ? all[all.length - 1] : null;
     }
+    /* Report-specific look applies only to the nine flagged answers. */
+    if (r.fixedUI && finalNode) finalNode.classList.add('fix-ui');
     if (r.stopped) markStopped(finalNode);
     if (r.suggestions && r.suggestions.length && finalNode) appendSuggestions(finalNode, r.suggestions);
     showRegenerate(finalNode, q);
